@@ -1,0 +1,84 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import {spawnSync} from 'node:child_process'
+import {isDeepStrictEqual as equal} from 'node:util'
+import {randomUUID} from 'node:crypto'
+import {cloud,dataHome,settings} from './paths.mjs'
+import {readText,atomicWrite} from './fsx.mjs'
+import {parseObject} from './jsonedit.mjs'
+import {detect} from './detect.mjs'
+import {hasBlock} from './blocks.mjs'
+import {loadConfig,mcpEntry,hook,targets} from './plan.mjs'
+import {usage} from './usage.mjs'
+import {readMemory} from './memory.mjs'
+import {lintModels} from './instructions.mjs'
+
+// Populate only after a versioned cache fixture and a live smoke test are available.
+const verifiedVersions=new Set()
+
+function probe({command,args}) {
+  const input=['initialize','notifications/initialized','tools/list'].map((method,i)=>
+    JSON.stringify({jsonrpc:'2.0',method,id:i===1?undefined:i+1,params:{protocolVersion:'2025-03-26'}})).join('\n')+'\n'
+  const r=spawnSync(command,args,{input,encoding:'utf8',windowsHide:true,timeout:3000})
+  if (r.status!==0) return false
+  const replies=r.stdout.trim().split(/\r?\n/).map(s=>JSON.parse(s))
+  const names=replies.find(x=>x.id===3)?.result.tools.map(t=>t.name)
+  return !!replies.find(x=>x.id===1)?.result.capabilities &&
+    equal(names?.sort(),['handoff','harness_usage','memory_save','memory_search'])
+}
+export function doctor() {
+  const checks=[]
+  let c
+  function check(name,test,en,ko,warn=false) {
+    let ok=false
+    try { ok=!!test() } catch {}
+    checks.push({name,status:ok?'ok':warn?'warn':'fail',fix:ok?'':c?.lang==='ko'?ko:en})
+  }
+  check('config',()=>c=loadConfig(),'Repair config.json or reinstall.','config.json을 복구하거나 다시 설치하세요.')
+  if (!c) return checks
+  const dir=dataHome(), app=path.join(c.appDir,'app')
+  check('node',()=>{
+    const r=spawnSync(c.nodePath,['--version'],{timeout:3000,encoding:'utf8',windowsHide:true})
+    return r.status===0 && parseInt(r.stdout.slice(1))>=22
+  },'Install Node 22+ and check nodePath.','Node 22 이상을 설치하고 nodePath를 확인하세요.')
+  check('app',()=>['package.json','bin/harness.mjs','mcp/server.mjs',
+    ...['blocks','detect','doctor','fsx','instructions','jsonedit','memory','paths','plan','usage'].map(n=>'lib/'+n+'.mjs'),
+    ...['lead','worker-implement','worker-research','finish','models.template'].map(n=>'templates/'+n+'.md')]
+    .every(s=>fs.existsSync(path.join(app,s))),'Reinstall missing app files.','누락된 앱 파일을 다시 설치하세요.')
+  const {t3,agents}=detect(dir)
+  check('T3',()=>t3.found,'Start T3 and sign in.','T3를 실행하고 로그인하세요.')
+  check('T3 '+(t3.version||'?'),()=>verifiedVersions.has(t3.version),'Version unverified. Check provider detection.','검증되지 않은 버전입니다. 제공자 인식을 확인하세요.',true)
+  check('settings',()=>fs.existsSync(settings) && parseObject(settings),'Repair T3 settings.json.','T3 settings.json을 복구하세요.')
+  const entry=mcpEntry(c)
+  if (!c.paused) {
+    check('MCP',()=>equal(parseObject(settings).mcpServers?.['t3-harness'],entry) &&
+      [entry.command,entry.args[0],dir].every(f=>fs.existsSync(f)),'Reinstall the T3 MCP entry.','T3 MCP 항목을 다시 설치하세요.')
+    check('MCP tools',()=>probe(entry),'Check Node and MCP server startup.','Node와 MCP 서버 실행을 확인하세요.')
+    for (const item of targets(c)) {
+      if (item.action==='block') check(item.id+' block',()=>hasBlock(readText(item.file).text,item.id),
+        'Reinstall instructions.','지침을 다시 설치하세요.')
+      if (item.action==='hook') check('Claude hook',()=>parseObject(item.file).hooks.UserPromptSubmit
+        .some(g=>g.hooks?.some(h=>equal(h,hook(c)))),'Reinstall the Claude hook.','Claude 훅을 다시 설치하세요.')
+    }
+  } else check('paused',()=>false,'Run harness resume.','harness resume을 실행하세요.',true)
+  const modes=usage(dir)
+  for (const id of new Set([c.lead,...c.workers,...Object.keys(agents).filter(id=>agents[id].ready)])) {
+    const a=modes[id]
+    check(id+' usage '+(a?.mode==='untracked'?'untracked':!a?.windows.length?'?':a.stale?'stale':'fresh'),()=>a?.mode==='untracked' || a?.windows.length && !a.stale,
+      'Refresh usage in T3 or treat as unknown.','T3 사용량을 새로 고치거나 미상으로 취급하세요.',true)
+  }
+  check('data',()=>{
+    const f=path.join(dir,'.probe-'+randomUUID())
+    atomicWrite(f,'')
+    fs.unlinkSync(f)
+    return true
+  },'Check data folder permissions.','데이터 폴더 권한을 확인하세요.')
+  check('cloud',()=>!cloud(dir),'Move data outside cloud sync.','동기화 폴더 밖으로 데이터를 옮기세요.',true)
+  let memory
+  check('memory',()=>!(memory=readMemory(dir)).corrupt,'Repair invalid entries.jsonl lines.','entries.jsonl의 잘못된 줄을 복구하세요.')
+  check('memory size',()=>memory?.notes.length<=2000,'Archive older notes.','오래된 기록을 보관하세요.',true)
+  checks.push({name:c.lang==='ko'?'기본 메모리는 별도로 유지됩니다.':'Native agent memory remains separate.',status:'ok',fix:''})
+  if (!c.setupPending || fs.existsSync(path.join(dir,'models.md')))
+    check('models',()=>{lintModels(dir);return true},'Run harness lint-models.','harness lint-models를 실행하세요.')
+  return checks
+}
