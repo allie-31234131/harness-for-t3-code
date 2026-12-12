@@ -1,0 +1,92 @@
+{
+ "displayName": "OpenCode",
+ "showInteractionModeToggle": true,
+ "supportedRuntimeModes": [
+  "approval-required",
+  "auto-accept-edits",
+  "auto",
+  "full-access"
+ ],
+ "enabled": true,
+ "installed": true,
+ "version": "2.5.1",
+ "status": "ready",
+ "auth": {
+  "status": "authenticated"
+ },
+ "setup": {
+  "canAuthenticate": false,
+  "canInstall": false
+ },
+ "checkedAt": "2026-12-12T15:11:09.193Z",
+ "message": "OpenCode 2.5.1 lists 47 models.",
+ "models": [
+  {
+   "slug": "opencode/big-pickle",
+   "name": "Big Pickle",
+   "subProvider": "OpenCode API",
+   "isCustom": false,
+   "capabilities": {
+    "optionDescriptors": []
+   }
+  },
+  {
+   "slug": "google/deep-research-max-preview-04-2026",
+   "name": "Deep Research Max Preview (Apr-21-2026)",
+   "subProvider": "Google",
+   "isCustom": false,
+   "capabilities": {
+    "optionDescriptors": []
+   }
+  },
+  {
+   "slug": "google/deep-research-preview-04-2026",
+   "name": "Deep Research Preview (Apr-21-2026)",
+   "subProvider": "Google",
+   "isCustom": false,
+   "capabilities": {
+    "optionDescriptors": []
+   }
+  }
+ ],
+ "slashCommands": [
+  {
+   "name": "compact",
+   "description": "Summarize the conversation and reduce context usage"
+  }
+ ],
+ "skills": [],
+ "instanceId": "opencode",
+ "driver": "opencode",
+ "continuation": {
+  "groupKey": "opencode:instance:opencode"
+ },
+ "versionAdvisory": {
+  "status": "current",
+  "currentVersion": "2.5.1",
+  "latestVersion": "2.5.1",
+  "updateCommand": "npm install -g --prefix C:\\Users\\testuser\\AppData\\Roaming\\npm --allow-scripts=@opencode/cli @opencode/cli@latest",
+  "canUpdate": true,
+  "canInstallVersion": true,
+  "checkedAt": "2026-12-12T15:11:10.679Z",
+  "message": null
+ },
+ "usageLimits": {
+  "checkedAt": "2026-12-12T20:31:16.919Z",
+  "windows": [],
+  "unavailable": {
+   "reason": "unsupported"
+  },
+  "externalUsage": {
+   "label": "Personal",
+   "url": "https://opencode.ai/console/org_REDACTED/activity/overview"
+  }
+ },
+ "compatibilityAdvisory": {
+  "status": "supported",
+  "message": null,
+  "recommendedVersion": null,
+  "recommendedRange": ">=2.0.18",
+  "latestVersionStatus": "supported"
+ }
+}

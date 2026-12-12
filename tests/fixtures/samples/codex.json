@@ -1,0 +1,323 @@
+{
+ "displayName": "Codex",
+ "showInteractionModeToggle": true,
+ "reportsContextWindow": true,
+ "enabled": true,
+ "installed": true,
+ "version": "0.177.3",
+ "status": "ready",
+ "auth": {
+  "status": "authenticated",
+  "type": "chatgpt",
+  "label": "chatgpt account",
+  "email": "REDACTED",
+  "workspaceId": "REDACTED"
+ },
+ "setup": {
+  "canAuthenticate": true,
+  "canInstall": true
+ },
+ "checkedAt": "2026-12-12T20:33:25.757Z",
+ "models": [
+  {
+   "slug": "gpt-6.3-astra",
+   "name": "GPT-6.3-Astra",
+   "isCustom": false,
+   "isDefault": true,
+   "supportsAudioInput": true,
+   "capabilities": {
+    "optionDescriptors": [
+     {
+      "id": "reasoningEffort",
+      "label": "Reasoning",
+      "type": "select",
+      "options": [
+       {
+        "id": "low",
+        "label": "Low",
+        "isDefault": true
+       },
+       {
+        "id": "medium",
+        "label": "Medium"
+       },
+       {
+        "id": "high",
+        "label": "High"
+       },
+       {
+        "id": "xhigh",
+        "label": "Extra High"
+       },
+       {
+        "id": "max",
+        "label": "Max"
+       },
+       {
+        "id": "ultra",
+        "label": "Ultra"
+       },
+       {
+        "id": "persistent",
+        "label": "persistent"
+       }
+      ],
+      "currentValue": "low"
+     },
+     {
+      "id": "serviceTier",
+      "label": "Service Tier",
+      "type": "select",
+      "options": [
+       {
+        "id": "default",
+        "label": "Standard",
+        "isDefault": true
+       },
+       {
+        "id": "priority",
+        "label": "Fast",
+        "description": "2x speed, increased usage"
+       }
+      ],
+      "currentValue": "default"
+     },
+     {
+      "id": "cyberAccessProgram",
+      "label": "Cyber Access",
+      "type": "select",
+      "options": [
+       {
+        "id": "standard",
+        "label": "Standard",
+        "isDefault": true
+       }
+      ],
+      "currentValue": "standard"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "gpt-6.2-sol",
+   "name": "GPT-6.2-Sol",
+   "isCustom": false,
+   "capabilities": {
+    "optionDescriptors": [
+     {
+      "id": "reasoningEffort",
+      "label": "Reasoning",
+      "type": "select",
+      "options": [
+       {
+        "id": "low",
+        "label": "Low",
+        "isDefault": true
+       },
+       {
+        "id": "medium",
+        "label": "Medium"
+       },
+       {
+        "id": "high",
+        "label": "High"
+       },
+       {
+        "id": "xhigh",
+        "label": "Extra High"
+       },
+       {
+        "id": "max",
+        "label": "Max"
+       },
+       {
+        "id": "ultra",
+        "label": "Ultra"
+       }
+      ],
+      "currentValue": "low"
+     },
+     {
+      "id": "serviceTier",
+      "label": "Service Tier",
+      "type": "select",
+      "options": [
+       {
+        "id": "default",
+        "label": "Standard",
+        "isDefault": true
+       },
+       {
+        "id": "priority",
+        "label": "Fast",
+        "description": "2x speed, increased usage"
+       }
+      ],
+      "currentValue": "default"
+     },
+     {
+      "id": "cyberAccessProgram",
+      "label": "Cyber Access",
+      "type": "select",
+      "options": [
+       {
+        "id": "standard",
+        "label": "Standard",
+        "isDefault": true
+       }
+      ],
+      "currentValue": "standard"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "gpt-6.2-astra",
+   "name": "GPT-6.2-Astra",
+   "isCustom": false,
+   "capabilities": {
+    "optionDescriptors": [
+     {
+      "id": "reasoningEffort",
+      "label": "Reasoning",
+      "type": "select",
+      "options": [
+       {
+        "id": "low",
+        "label": "Low",
+        "isDefault": true
+       },
+       {
+        "id": "medium",
+        "label": "Medium"
+       },
+       {
+        "id": "high",
+        "label": "High"
+       },
+       {
+        "id": "xhigh",
+        "label": "Extra High"
+       },
+       {
+        "id": "max",
+        "label": "Max"
+       },
+       {
+        "id": "ultra",
+        "label": "Ultra"
+       }
+      ],
+      "currentValue": "low"
+     },
+     {
+      "id": "serviceTier",
+      "label": "Service Tier",
+      "type": "select",
+      "options": [
+       {
+        "id": "default",
+        "label": "Standard",
+        "isDefault": true
+       },
+       {
+        "id": "priority",
+        "label": "Fast",
+        "description": "2x speed, increased usage"
+       }
+      ],
+      "currentValue": "default"
+     },
+     {
+      "id": "cyberAccessProgram",
+      "label": "Cyber Access",
+      "type": "select",
+      "options": [
+       {
+        "id": "standard",
+        "label": "Standard",
+        "isDefault": true
+       }
+      ],
+      "currentValue": "standard"
+     }
+    ]
+   }
+  }
+ ],
+ "slashCommands": [
+  {
+   "name": "compact",
+   "description": "Summarize the conversation and reduce context usage"
+  },
+  {
+   "name": "goal",
+   "description": "Set a goal Codex keeps working toward until it is done",
+   "input": {
+    "hint": "Objective, or pause, resume, clear"
+   }
+  }
+ ],
+ "skills": [
+  {
+   "name": "app-68de829bf7648191acd70a907364c67c:browse-collections",
+   "path": "C:\\Users\\testuser\\.codex\\plugins\\cache\\openai-curated-remote\\app-68de829bf7648191acd70a907364c67c\\4.5.0\\skills\\browse-collections\\SKILL.md",
+   "enabled": true,
+   "description": "Look inside Spotify content you already have a URI for. Use when the user asks what tracks are on a playlist or album, which episodes a podcast has, the chapters of an audiobook, or details about specific items already shown in the chat, or when a generated playlist's tracks are needed. Covers get_entity (metadata for up to 20 URIs) and get_collection_items (paginated contents, with polling for playlists still being generated). Do not use to discover content from text; use search for that.",
+   "scope": "user"
+  },
+  {
+   "name": "app-68de829bf7648191acd70a907364c67c:build-playlists",
+   "path": "C:\\Users\\testuser\\.codex\\plugins\\cache\\openai-curated-remote\\app-68de829bf7648191acd70a907364c67c\\4.5.0\\skills\\build-playlists\\SKILL.md",
+   "enabled": true,
+   "description": "Use when the user asks to create or edit a Spotify playlist, including building one from songs in the chat, adding or removing tracks, renaming, redescribing, making it collaborative, or saving a playback speed on its tracks. Excludes recommendations only, finding existing playlists, saving someone else's playlist, audiobooks in playlists, and changing current playback.",
+   "scope": "user"
+  }
+ ],
+ "usageLimits": {
+  "checkedAt": "2026-12-12T20:33:25.757Z",
+  "windows": [
+   {
+    "id": "primary",
+    "kind": "session",
+    "label": "Session",
+    "usedPercent": 65,
+    "windowDurationMins": 300,
+    "resetsAt": "2026-12-12T20:50:55.000Z"
+   },
+   {
+    "id": "secondary",
+    "kind": "weekly",
+    "label": "Weekly",
+    "usedPercent": 37,
+    "windowDurationMins": 10080,
+    "resetsAt": "2026-12-19T05:27:57.000Z"
+   }
+  ],
+  "resetCredits": {
+   "availableCount": 0
+  }
+ },
+ "instanceId": "codex",
+ "driver": "codex",
+ "continuation": {
+  "groupKey": "codex:home:C:\\Users\\testuser\\.codex"
+ },
+ "versionAdvisory": {
+  "status": "current",
+  "currentVersion": "0.177.3",
+  "latestVersion": "0.177.3",
+  "updateCommand": "C:\\Users\\testuser\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe update",
+  "canUpdate": true,
+  "canInstallVersion": false,
+  "checkedAt": "2026-12-12T20:33:27.288Z",
+  "message": null
+ },
+ "compatibilityAdvisory": {
+  "status": "supported",
+  "message": null,
+  "recommendedVersion": null,
+  "recommendedRange": ">=0.159.0",
+  "latestVersionStatus": "supported"
+ }
+}

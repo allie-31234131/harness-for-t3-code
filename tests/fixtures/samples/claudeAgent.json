@@ -1,0 +1,257 @@
+{
+ "displayName": "Claude",
+ "showInteractionModeToggle": true,
+ "reportsContextWindow": true,
+ "enabled": true,
+ "installed": true,
+ "version": "2.1.346",
+ "status": "ready",
+ "auth": {
+  "status": "authenticated",
+  "email": "REDACTED",
+  "workspaceId": "REDACTED",
+  "type": "Claude Pro",
+  "label": "Claude Pro account"
+ },
+ "setup": {
+  "canAuthenticate": true,
+  "canInstall": true
+ },
+ "checkedAt": "2026-12-12T20:33:17.096Z",
+ "models": [
+  {
+   "slug": "claude-opus-5-5",
+   "name": "Claude Opus 5.5",
+   "aliases": [
+    "opus",
+    "opus-5.5",
+    "claude-opus-5.5"
+   ],
+   "isCustom": false,
+   "isDefault": true,
+   "capabilities": {
+    "optionDescriptors": [
+     {
+      "id": "effort",
+      "label": "Reasoning",
+      "type": "select",
+      "options": [
+       {
+        "id": "low",
+        "label": "Low"
+       },
+       {
+        "id": "medium",
+        "label": "Medium",
+        "isDefault": true
+       },
+       {
+        "id": "high",
+        "label": "High"
+       },
+       {
+        "id": "xhigh",
+        "label": "Extra High"
+       },
+       {
+        "id": "max",
+        "label": "Max"
+       },
+       {
+        "id": "ultrathink",
+        "label": "Ultrathink"
+       }
+      ],
+      "promptInjectedValues": [
+       "ultrathink"
+      ]
+     },
+     {
+      "id": "ultracode",
+      "label": "Ultracode",
+      "type": "boolean"
+     },
+     {
+      "id": "fastMode",
+      "label": "Fast Mode",
+      "type": "boolean"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "claude-sonnet-5-5",
+   "name": "Claude Sonnet 5.5",
+   "aliases": [
+    "sonnet",
+    "sonnet-5.5",
+    "claude-sonnet-5.5"
+   ],
+   "isCustom": false,
+   "capabilities": {
+    "optionDescriptors": [
+     {
+      "id": "effort",
+      "label": "Reasoning",
+      "type": "select",
+      "options": [
+       {
+        "id": "low",
+        "label": "Low"
+       },
+       {
+        "id": "medium",
+        "label": "Medium"
+       },
+       {
+        "id": "high",
+        "label": "High",
+        "isDefault": true
+       },
+       {
+        "id": "xhigh",
+        "label": "Extra High"
+       },
+       {
+        "id": "max",
+        "label": "Max"
+       },
+       {
+        "id": "ultrathink",
+        "label": "Ultrathink"
+       }
+      ],
+      "promptInjectedValues": [
+       "ultrathink"
+      ]
+     },
+     {
+      "id": "ultracode",
+      "label": "Ultracode",
+      "type": "boolean"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "claude-fable-5-2",
+   "name": "Claude Fable 5.2",
+   "aliases": [
+    "fable",
+    "fable-5.2",
+    "claude-fable-5.2"
+   ],
+   "isCustom": false,
+   "capabilities": {
+    "optionDescriptors": [
+     {
+      "id": "effort",
+      "label": "Reasoning",
+      "type": "select",
+      "options": [
+       {
+        "id": "low",
+        "label": "Low"
+       },
+       {
+        "id": "medium",
+        "label": "Medium",
+        "isDefault": true
+       },
+       {
+        "id": "high",
+        "label": "High"
+       },
+       {
+        "id": "xhigh",
+        "label": "Extra High"
+       },
+       {
+        "id": "max",
+        "label": "Max"
+       },
+       {
+        "id": "ultrathink",
+        "label": "Ultrathink"
+       }
+      ],
+      "promptInjectedValues": [
+       "ultrathink"
+      ]
+     },
+     {
+      "id": "ultracode",
+      "label": "Ultracode",
+      "type": "boolean"
+     },
+     {
+      "id": "fastMode",
+      "label": "Fast Mode",
+      "type": "boolean"
+     }
+    ]
+   }
+  }
+ ],
+ "slashCommands": [
+  {
+   "name": "compact",
+   "description": "Summarize the conversation and reduce context usage",
+   "input": {
+    "hint": "<optional custom summarization instructions>"
+   }
+  },
+  {
+   "name": "clear",
+   "description": "Start a new session with empty context; loops carry over, and the old one stays in /resume",
+   "input": {
+    "hint": "[name]"
+   }
+  }
+ ],
+ "skills": [],
+ "usageLimits": {
+  "checkedAt": "2026-12-12T20:33:17.289Z",
+  "windows": [
+   {
+    "id": "five_hour",
+    "kind": "session",
+    "label": "Session",
+    "windowDurationMins": 300,
+    "usedPercent": 8,
+    "resetsAt": "2026-12-13T00:49:59.785Z"
+   },
+   {
+    "id": "seven_day",
+    "kind": "weekly",
+    "label": "Weekly",
+    "windowDurationMins": 10080,
+    "usedPercent": 11,
+    "resetsAt": "2026-12-14T03:59:59.785Z"
+   }
+  ]
+ },
+ "modelsIncomplete": true,
+ "instanceId": "claudeAgent",
+ "driver": "claudeAgent",
+ "continuation": {
+  "groupKey": "claude:home:C:\\Users\\testuser\\.claude"
+ },
+ "versionAdvisory": {
+  "status": "current",
+  "currentVersion": "2.1.346",
+  "latestVersion": "2.1.346",
+  "updateCommand": "C:\\Users\\testuser\\.local\\bin\\claude.exe update",
+  "canUpdate": true,
+  "canInstallVersion": false,
+  "checkedAt": "2026-12-12T20:33:18.654Z",
+  "message": null
+ },
+ "compatibilityAdvisory": {
+  "status": "supported",
+  "message": null,
+  "recommendedVersion": null,
+  "recommendedRange": ">=2.1.301",
+  "latestVersionStatus": "supported"
+ }
+}
