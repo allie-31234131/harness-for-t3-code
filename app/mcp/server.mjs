@@ -36,7 +36,7 @@ function handle({id,method,params}) {
   let result
   switch(method) {
     case 'initialize': result={protocolVersion:params?.protocolVersion??'2025-03-26',capabilities:{tools:{}},
-      serverInfo:{name:'t3-harness',version:'0.1.0'}}; break
+      serverInfo:{name:'t3-harness',version:'0.1.1'}}; break
     case 'ping': result={}; break
     case 'tools/list': result={tools}; break
     case 'tools/call': result=call(params); break

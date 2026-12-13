@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{01B923BC-A145-41D8-9C1B-EA95A576220C}
 AppName=T3 Harness
-AppVersion=0.1.0
+AppVersion=0.1.1
 DefaultDirName={localappdata}\Programs\T3Harness
 PrivilegesRequired=lowest
 DisableWelcomePage=no
@@ -10,7 +10,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=yes
 AllowCancelDuringInstall=no
 OutputDir=..\dist
-OutputBaseFilename=T3Harness-Setup-0.1.0
+OutputBaseFilename=T3Harness-Setup-0.1.1
 WizardStyle=modern
 WizardSizePercent=125,115
 SetupLogging=yes

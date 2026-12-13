@@ -44,6 +44,13 @@ export function fromIni(file,lang) {
   if (![lead,...workers].every(id=>agents[id]?.ready)) throw new UserError('Selected agent is not ready. Check T3.')
   return c
 }
+// T3 0.1.16 rewrites {command,args} into {enabled,transport:{type:'stdio',command,args,env}}. Compare launch only.
+export function launchOf(e) {
+  const t=e && typeof e==='object' && e.transport && typeof e.transport==='object'?e.transport:e
+  return t && typeof t==='object' && (!t.type || t.type==='stdio') && typeof t.command==='string' && Array.isArray(t.args)?
+    {command:t.command,args:t.args}:null
+}
+export const sameLaunch=(a,b)=>!!launchOf(a) && equal(launchOf(a),launchOf(b))
 export function mcpEntry(c) {
   return {command:c.nodePath,args:[path.join(c.appDir,'app','mcp','server.mjs'),'--data',c.dataDir]}
 }
@@ -58,12 +65,16 @@ function changeSettings(value,item,c,remove,previous) {
     if (!Object.hasOwn(value,'mcpServers')) value.mcpServers={}
     const map=value.mcpServers
     if (!object(map)) throw new UserError('Invalid mcpServers in '+item.file)
-    if (Object.hasOwn(map,key) && !equal(map[key],previous?.entry) && !equal(map[key],mcpEntry(c)))
+    if (Object.hasOwn(map,key) && !sameLaunch(map[key],previous?.entry) && !sameLaunch(map[key],mcpEntry(c)))
       throw new UserError('Conflicting t3-harness MCP entry. Check '+item.file)
     if (remove) {
       delete map[key]
       if (!Object.keys(map).length && !item.hadParent) delete value.mcpServers
-    } else map[key]=mcpEntry(c)
+    } else if (!sameLaunch(map[key],mcpEntry(c))) {
+      const old=map[key]
+      // Keep T3's own shape (enabled flag, env) when it already converted the entry.
+      map[key]=old?.transport && typeof old.transport==='object'?{...old,transport:{...old.transport,...mcpEntry(c)}}:mcpEntry(c)
+    }
   } else {
     if (!Object.hasOwn(value,'hooks')) value.hooks={}
     const hooks=value.hooks

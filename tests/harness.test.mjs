@@ -313,3 +313,24 @@ test('finish guide numbers steps, lists instruction files, and tunes thresholds 
   assert.equal(c.setupPending,true)
   assert.ok(!JSON.parse(f.ok('doctor','--json')).some(x=>x.status==='fail'))
 })
+
+test('T3-normalized MCP entry (enabled/transport) is accepted by doctor, finish, repair and uninstall',t=>{
+  const f=fixture(t)
+  f.install()
+  const s=json(f.settings), e=s.mcpServers['t3-harness']
+  s.mcpServers['t3-harness']={enabled:true,transport:{type:'stdio',command:e.command,args:e.args,env:[]}}
+  write(f.settings,JSON.stringify(s,null,2))
+  assert.ok(!JSON.parse(f.ok('doctor','--json')).some(x=>x.status==='fail'))
+  const models=path.join(f.data,'models.md')
+  const {agents}=JSON.parse(f.ok('detect','--json'))
+  write(models,read(path.join(f.data,'models.template.md'))+'| claude | '+agents.claude.modelIds[0]+' | coding |\n')
+  f.ok('finish','--done')
+  f.install()
+  assert.deepEqual(json(f.settings).mcpServers['t3-harness'].transport.env,[])
+  const off=json(f.settings); off.mcpServers['t3-harness'].enabled=false; write(f.settings,JSON.stringify(off))
+  const r=f.run('doctor','--json')
+  assert.equal(r.status,2)
+  assert.ok(JSON.parse(r.stdout).some(x=>x.name==='MCP enabled' && x.status==='fail'))
+  f.ok('uninstall')
+  assert.ok(!json(f.settings).mcpServers?.['t3-harness'])
+})

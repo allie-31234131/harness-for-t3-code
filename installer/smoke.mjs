@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process'
 import {fake, read, root} from '../tests/home.mjs'
 
 const appId = '{01B923BC-A145-41D8-9C1B-EA95A576220C}'
-const setup = path.join(root,'dist','T3Harness-Setup-0.1.0.exe')
+const setup = path.join(root,'dist','T3Harness-Setup-0.1.1.exe')
 const silent = ['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SHORTCUT=0']
 function cleanRegistry() {
   for (const key of ['T3Harness', 'Microsoft\\Windows\\CurrentVersion\\Uninstall\\'+appId+'_is1']) {

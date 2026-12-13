@@ -8,13 +8,13 @@ import {readText,atomicWrite} from './fsx.mjs'
 import {parseObject} from './jsonedit.mjs'
 import {detect} from './detect.mjs'
 import {hasBlock} from './blocks.mjs'
-import {loadConfig,mcpEntry,hook,targets} from './plan.mjs'
+import {loadConfig,mcpEntry,sameLaunch,hook,targets} from './plan.mjs'
 import {usage} from './usage.mjs'
 import {readMemory} from './memory.mjs'
 import {lintModels,finishPrompt} from './instructions.mjs'
 
-// Populate only after a versioned cache fixture and a live smoke test are available.
-const verifiedVersions=new Set()
+// Add a version only after a live install + finish test on it.
+const verifiedVersions=new Set(['0.1.16']) // live-tested 2026-12-13 (test account: detection, MCP tools, delegation)
 
 function probe({command,args}) {
   const input=['initialize','notifications/initialized','tools/list'].map((method,i)=>
@@ -61,7 +61,9 @@ export function doctor() {
   check('settings',()=>fs.existsSync(settings) && parseObject(settings),'Repair T3 settings.json.','T3 settings.json을 복구하세요.')
   const entry=mcpEntry(c)
   if (!c.paused) {
-    check('MCP',()=>equal(parseObject(settings).mcpServers?.['t3-harness'],entry) &&
+    const current=(()=>{try{return parseObject(settings).mcpServers?.['t3-harness']}catch{}})()
+    if (current?.enabled===false) check('MCP enabled',()=>false,'Turn on t3-harness in T3 MCP settings.','T3 MCP 설정에서 t3-harness를 켜세요.')
+    check('MCP',()=>sameLaunch(current,entry) &&
       [entry.command,entry.args[0],dir].every(f=>fs.existsSync(f)),'Reinstall the T3 MCP entry.','T3 MCP 항목을 다시 설치하세요.')
     check('MCP tools',()=>probe(entry),'Check Node and MCP server startup.','Node와 MCP 서버 실행을 확인하세요.')
     for (const item of targets(c)) {
