@@ -12,8 +12,9 @@ function clean(s) {
   return s.replace(/[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+/gu,'[email]')
 }
 function projectName(s) {
-  const name=clean(s).toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'')
-  if (!name || /^(con|prn|aux|nul|com\d|lpt\d)$/.test(name)) throw new UserError('Use a project name with ASCII letters or digits')
+  const name=clean(s).toLowerCase().replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-+|-+$/g,'')
+  if (!name || [...s].length>60 || /[\\/]|[. ]$/.test(s) || /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(\.|$)/i.test(s) ||
+      /^(con|prn|aux|nul|com\d|lpt\d)$/.test(name)) throw new UserError('Invalid project name (max 60 characters)')
   return name
 }
 function validate(e) {

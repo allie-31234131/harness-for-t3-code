@@ -30,17 +30,20 @@ export function render(name,c) {
   return body+'\n'
 }
 export function lintModels(dir,agents=providers()) {
-  const lines=readText(path.join(dir,'models.md')).text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+  const lines=readText(path.join(dir,'models.md')).text.split(/\r?\n/).map(s=>s.trim())
   const i=lines.findIndex(s=>/^\|\s*(Provider|제공자)\s*\|\s*(Model|모델)\s*\|\s*(Task|작업)\s*\|$/i.test(s))
-  if (i<0 || !/^\|(?:\s*:?-{3,}:?\s*\|){3}$/.test(lines[i+1]) || !lines[i+2])
+  if (i<0 || !/^\|(?:\s*:?-{3,}:?\s*\|){3}$/.test(lines[i+1]) || !lines[i+2]?.startsWith('|'))
     throw new UserError('Fill models.md using models.template.md with at least one route.')
   // Only the table is checked; notes after it are allowed.
-  const rows=lines.slice(i+2)
-  const end=rows.findIndex(s=>!s.startsWith('|'))
-  for (const row of end<0?rows:rows.slice(0,end)) {
-    const cells=row.split('|').map(s=>s.trim())
+  const errors=[]
+  for (let n=i+2;n<lines.length && lines[n].startsWith('|');n++) {
+    const cells=lines[n].split('|').map(s=>s.trim())
     const [,id,model,task]=cells
-    if (cells.length!==5 || cells[0] || cells[4] || !task || !agents[id]?.ready || !agents[id].modelIds.includes(model))
-      throw new UserError('Check models.md table rows against detect --json.')
+    const agent=Object.hasOwn(agents,id)?agents[id]:null
+    const reason=cells.length!==5 || cells[4] || !task?'expected | provider | model | task |':
+      !agent?'unknown provider':!agent.ready?'provider not ready':!agent.modelIds.includes(model)?'model not offered':''
+    if (reason) errors.push('models.md row '+(n+1)+' '+lines[n]+' '+reason+
+      (agent?.modelIds?.length?' (valid models: '+agent.modelIds.slice(0,15).join(', ')+')':''))
   }
+  if (errors.length) throw new UserError(errors.join('\n'))
 }

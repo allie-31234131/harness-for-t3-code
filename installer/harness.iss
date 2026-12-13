@@ -12,6 +12,7 @@ AllowCancelDuringInstall=no
 OutputDir=..\dist
 OutputBaseFilename=T3Harness-Setup-0.1.0
 WizardStyle=modern
+WizardSizePercent=125,115
 SetupLogging=yes
 ArchitecturesAllowed=x64compatible or arm64
 
@@ -20,8 +21,12 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 
 [Messages]
-en.FinishedLabel=Open a NEW conversation in T3 Code. Your lead AI will run a short final check.
-ko.FinishedLabel=T3 Code에서 새 대화를 여세요. 리드 AI가 짧은 최종 점검을 진행합니다.
+en.FinishedLabel=Fully quit T3 Code (including the tray) and restart it. Open a NEW chat with your lead and send “Finish the harness setup”.
+ko.FinishedLabel=트레이에서도 T3 Code를 완전히 종료하고 다시 실행하세요. 리드와 새 대화를 열고 “하네스 설정 마무리해줘”라고 보내세요.
+
+[CustomMessages]
+en.CheckName=T3 Harness check
+ko.CheckName=T3 Harness 점검
 
 [Files]
 Source: "..\app\*"; DestDir: "{tmp}\app"; Excludes: "tests,.tmp,*.tmp"; Flags: dontcopy recursesubdirs
@@ -31,7 +36,7 @@ Source: "run.cjs"; DestDir: "{app}"; Flags: ignoreversion
 
 
 [Icons]
-Name: "{userprograms}\T3 Harness check"; Filename: "{code:NodePath}"; Parameters: """{app}\run.cjs"" --check ""{app}\app\bin\harness.mjs"" doctor"; WorkingDir: "{app}"
+Name: "{userprograms}\{cm:CheckName}"; Filename: "{code:NodePath}"; Parameters: """{app}\run.cjs"" --check ""{app}\app\bin\harness.mjs"" doctor"; WorkingDir: "{app}"; Check: CreateShortcut
 
 [Registry]
 Root: HKCU; Subkey: "Software\T3Harness"; ValueType: string; ValueName: "Node"; ValueData: "{code:NodePath}"; Flags: uninsdeletevalue uninsdeletekeyifempty
@@ -45,12 +50,13 @@ var
   ModePage: TInputOptionWizardPage;
   Download: TDownloadWizardPage;
   Status, Link, AgentNote: TNewStaticText;
-  InstallButton, CheckButton: TNewButton;
+  InstallButton, CheckButton, RefreshButton: TNewButton;
   Memo: TNewMemo;
-  IDs: array[0..2] of String;
+  IDs, DisplayNames: array[0..2] of String;
   Leads: array[0..2] of TNewRadioButton;
   Workers: array[0..2] of TNewCheckBox;
-  Extracted: Boolean;
+  Extracted, DeleteData: Boolean;
+  NodeVersion: String;
 
 function T(En, Ko: String): String;
 begin
@@ -60,6 +66,11 @@ end;
 function Param(Key, Fallback: String): String;
 begin
   Result := ExpandConstant('{param:' + Key + '|' + Fallback + '}');
+end;
+
+function CreateShortcut: Boolean;
+begin
+  Result := Param('SHORTCUT','1') <> '0';
 end;
 
 function Q(S: String): String;
@@ -113,8 +124,15 @@ begin
   if (Node <> '') or not FileExists(Path) then exit;
   if Capture(Path, '-v', Lines) then begin
     V := Trim(Lines.StdOut[0]);
-    if (Copy(V,1,1) = 'v') and (StrToIntDef(Copy(V,2,Pos('.',V)-2),0) >= 22) then
+    if (Copy(V,1,1) = 'v') and (StrToIntDef(Copy(V,2,Pos('.',V)-2),0) >= 22) then begin
+      if Pos('fnm_multishells', Lowercase(Path)) > 0 then begin
+        if not Capture(Path, '-p "require(''fs'').realpathSync(process.execPath)"', Lines) then exit;
+        Path := Trim(Lines.StdOut[0]);
+        if not FileExists(Path) or (Pos('fnm_multishells', Lowercase(Path)) > 0) then exit;
+      end;
       Node := ExpandFileName(Path);
+      NodeVersion := V;
+    end;
   end;
 end;
 
@@ -146,13 +164,20 @@ begin
   Link.Visible := Node = '';
   CheckButton.Visible := Node = '';
   if Node = '' then Status.Caption := T('Node.js 22 or later is required.', 'Node.js 22 이상이 필요합니다.')
-  else Status.Caption := Node;
+  else Status.Caption := 'Node.js ' + NodeVersion + T(' found: ', ' 확인됨: ') + Node;
 end;
 
 procedure OpenNode(Sender: TObject);
 var Code: Integer;
 begin
   ShellExec('open', 'https://nodejs.org/', '', '', SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
+procedure InstallingNode;
+begin
+  Status.Caption := T('Installing in the window that opened; please wait until it finishes.',
+    '새 창에서 설치하고 있습니다. 완료될 때까지 기다려 주세요.');
+  WizardForm.Update;
 end;
 
 procedure InstallNode(Sender: TObject);
@@ -163,6 +188,7 @@ var
 begin
   InstallButton.Enabled := False;
   try
+    InstallingNode;
     Winget := FileSearch('winget.exe', GetEnv('PATH'));
     OK := False;
     if Winget <> '' then
@@ -177,6 +203,8 @@ begin
     try
       try
         Download.Download;
+        Download.Hide;
+        InstallingNode;
         if not Exec(ExpandConstant('{sys}\msiexec.exe'), '/i ' + Q(TempRoot + '\node.msi'),
           '', SW_SHOWNORMAL, ewWaitUntilTerminated, Code) or (Code <> 0) then
           Log('MSI: ' + IntToStr(Code));
@@ -188,6 +216,8 @@ begin
     end;
   finally
     DetectNode(nil);
+    if Node = '' then Status.Caption := T('Administrator approval may be required. Install from nodejs.org, then press Check again.',
+      '관리자 승인이 필요할 수 있습니다. nodejs.org에서 설치한 후 다시 확인을 누르세요.');
     InstallButton.Enabled := True;
   end;
 end;
@@ -201,10 +231,22 @@ begin
   end;
 end;
 
+{ wizard.ini is UTF-8 with BOM, which Windows profile APIs misread. }
+function PreviousChoice(const Lines: TArrayOfString; Key, Fallback: String): String;
+var I: Integer;
+begin
+  Result := Fallback;
+  for I := 0 to GetArrayLength(Lines)-1 do
+    if Pos(Key + '=',Lines[I]) = 1 then
+      Result := Trim(Copy(Lines[I],Length(Key)+2,Length(Lines[I])));
+end;
+
 function DetectAgents: Boolean;
 var
   I, Selected: Integer;
-  FileName, Section, Names, Wanted: String;
+  FileName, Section, Names, Wanted, Mode, Reason, Plan, Note: String;
+  Previous: TArrayOfString;
+  Paid: array[0..2] of Boolean;
 begin
   if not Extracted then begin
     ExtractTemporaryFiles('{tmp}\app\*');
@@ -215,23 +257,46 @@ begin
   Result := RunCLI(TempRoot, 'detect --ini ' + Q(FileName));
   if not Result then exit;
   Selected := -1;
-  Wanted := Param('LEAD','');
-  Names := ',' + Param('WORKERS','') + ',';
+  if not LoadStringsFromFile(AddBackslash(Data) + 'wizard.ini',Previous) then SetArrayLength(Previous,0);
+  Wanted := Param('LEAD', PreviousChoice(Previous,'lead',''));
+  Names := Param('WORKERS', PreviousChoice(Previous,'workers','*'));
+  Mode := Param('MODE', PreviousChoice(Previous,'mode','full'));
+  if Mode = 'light' then ModePage.SelectedValueIndex := 0 else ModePage.SelectedValueIndex := 1;
   for I := 0 to 2 do begin
     Section := 'agent.' + IDs[I];
     Leads[I].Checked := False;
     Leads[I].Enabled := GetIniString(Section,'ready','0',FileName) = '1';
-    Leads[I].Caption := IDs[I];
-    if GetIniString(Section,'billing','',FileName) = 'paid' then
-      Leads[I].Caption := IDs[I] + T(' (paid — will always ask)', ' (유료 — 항상 먼저 확인)');
-    if Leads[I].Enabled and (Selected < 0) and ((Wanted = '') or (Wanted = IDs[I])) then Selected := I;
+    Plan := GetIniString(Section,'plan','',FileName);
+    if Lowercase(Plan) = 'chatgpt' then Plan := 'ChatGPT';
+    if Pos(DisplayNames[I] + ' ', Plan) = 1 then Delete(Plan,1,Length(DisplayNames[I])+1);
+    if Plan <> '' then Plan := ' ' + Plan;
+    Reason := GetIniString(Section,'reason','',FileName);
+    if Leads[I].Enabled then Reason := T('ready','준비됨')
+    else if Reason = 'not installed' then Reason := T('not installed','설치되지 않음')
+    else if Reason = 'turned off in T3' then Reason := T('turned off in T3','T3에서 꺼짐')
+    else if Reason = 'sign-in needed' then Reason := T('sign-in needed','로그인 필요')
+    else Reason := T('not detected','감지되지 않음');
+    Paid[I] := GetIniString(Section,'billing','',FileName) = 'paid';
+    Note := '';
+    if Paid[I] then Note := T(' (paid — always asks first)', ' (유료 — 항상 먼저 확인)');
+    Leads[I].Caption := DisplayNames[I] + Plan + ' — ' + Reason + Note;
+    Workers[I].Caption := DisplayNames[I] + Note;
+    if Leads[I].Enabled and ((Selected < 0) or (Wanted = IDs[I])) then Selected := I;
   end;
   if Selected >= 0 then Leads[Selected].Checked := True;
   LeadChanged(nil);
-  for I := 0 to 2 do Workers[I].Checked := Workers[I].Enabled and (Pos(','+IDs[I]+',',Names)>0);
-  if Selected < 0 then AgentNote.Caption := T('Log in to an agent in T3 Code first. Go back and try again.',
-    '먼저 T3 Code에서 에이전트에 로그인한 후 뒤로 가서 다시 시도하세요.')
+  for I := 0 to 2 do Workers[I].Checked := Workers[I].Enabled and
+    (((Names = '*') and not Paid[I]) or (Pos(','+IDs[I]+',',','+Names+',')>0));
+  if GetIniString('t3','found','0',FileName) <> '1' then
+    AgentNote.Caption := T('T3 Code is not installed or has never been started.', 'T3 Code가 설치되지 않았거나 아직 실행된 적이 없습니다.')
+  else if Selected < 0 then AgentNote.Caption := T('Log in to an agent in T3 Code first, then press Check again.',
+    '먼저 T3 Code에서 에이전트에 로그인한 후 다시 확인을 누르세요.')
   else AgentNote.Caption := '';
+end;
+
+procedure RefreshAgents(Sender: TObject);
+begin
+  if not DetectAgents then MsgBox(OutputText, mbError, MB_OK);
 end;
 
 function MakePreview: Boolean;
@@ -256,6 +321,7 @@ begin
   end;
   if ModePage.SelectedValueIndex = 0 then Mode := 'light' else Mode := 'full';
   if WizardSilent then begin
+    Lead := Param('LEAD',Lead);
     List := Param('WORKERS',List);
     Mode := Param('MODE',Mode);
   end;
@@ -283,6 +349,38 @@ begin
     or ((Base <> '') and (Pos(AddBackslash(Base),Path)=1));
 end;
 
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = Preview.ID then WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+end;
+
+function CheckT3: Boolean;
+var
+  Lines: TExecOutput;
+  I, Choice: Integer;
+  Running: Boolean;
+begin
+  Result := True;
+  repeat
+    if not Capture(ExpandConstant('{sys}\tasklist.exe'), '/FO CSV /NH', Lines) then begin
+      Log('Could not check for T3 Code');
+      exit;
+    end;
+    Running := False;
+    for I := 0 to GetArrayLength(Lines.StdOut)-1 do
+      if Pos('t3 code',Lowercase(Copy(Lines.StdOut[I],1,Pos('","',Lines.StdOut[I])-1))) > 0 then
+        Running := True;
+    if not Running then exit;
+    Log('T3 Code is running. Restart it after installation.');
+    if WizardSilent then exit;
+    Choice := TaskDialogMsgBox(T('T3 Code is running','T3 Code 실행 중'),
+      T('Fully quit T3 Code, including the tray, then press Retry. If you continue anyway, restart T3 Code after installation.',
+        '트레이에서도 T3 Code를 완전히 종료한 뒤 다시 시도를 누르세요. 그대로 설치하면 설치 후 T3 Code를 다시 실행하세요.'),
+      mbConfirmation, MB_YESNOCANCEL, [T('Retry','다시 시도'),T('Continue anyway','그대로 설치'),T('Cancel','취소')], IDYES);
+    if Choice = IDCANCEL then Result := False;
+  until Choice <> IDYES;
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
@@ -302,7 +400,11 @@ begin
   end else if CurPageID = Agents.ID then begin
     Result := Leads[0].Checked or Leads[1].Checked or Leads[2].Checked;
     OutputText := AgentNote.Caption;
-  end else if CurPageID = ModePage.ID then Result := MakePreview;
+  end else if CurPageID = ModePage.ID then Result := MakePreview
+  else if CurPageID = Preview.ID then begin
+    Result := CheckT3;
+    exit;
+  end;
   if not Result then begin
     Log(OutputText);
     SuppressibleMsgBox(OutputText, mbError, MB_OK, IDOK);
@@ -344,6 +446,17 @@ begin
   Result.OnClick := Handler;
 end;
 
+function GetWindowLong(Wnd: HWND; Index: Integer): Integer;
+  external 'GetWindowLongW@user32.dll stdcall';
+function SetWindowLong(Wnd: HWND; Index, Value: Integer): Integer;
+  external 'SetWindowLongW@user32.dll stdcall';
+
+procedure WrapButton(Wnd: HWND);
+begin
+  { GWL_STYLE, BS_MULTILINE }
+  SetWindowLong(Wnd,-16,GetWindowLong(Wnd,-16) or $2000);
+end;
+
 procedure InitializeWizard;
 var I: Integer;
 begin
@@ -374,23 +487,32 @@ begin
   IDs[0] := 'claude';
   IDs[1] := 'codex';
   IDs[2] := 'opencode';
+  DisplayNames[0] := 'Claude';
+  DisplayNames[1] := 'Codex';
+  DisplayNames[2] := 'OpenCode';
   LabelAt(Agents,0,0,T('Lead','리드'));
-  LabelAt(Agents,270,0,T('Workers','작업자'));
+  LabelAt(Agents,335,0,T('Workers','작업자'));
   for I := 0 to 2 do begin
     Leads[I] := TNewRadioButton.Create(Agents);
     Leads[I].Parent := Agents.Surface;
-    Leads[I].SetBounds(0,ScaleY(25+I*30),ScaleX(265),ScaleY(23));
+    Leads[I].SetBounds(0,ScaleY(23+I*38),ScaleX(330),ScaleY(36));
     Leads[I].OnClick := @LeadChanged;
     Workers[I] := TNewCheckBox.Create(Agents);
     Workers[I].Parent := Agents.Surface;
-    Workers[I].SetBounds(ScaleX(270),ScaleY(25+I*30),ScaleX(120),ScaleY(23));
-    Workers[I].Caption := IDs[I];
+    Workers[I].SetBounds(ScaleX(335),ScaleY(23+I*38),Agents.SurfaceWidth-ScaleX(335),ScaleY(36));
+    WrapButton(Leads[I].Handle);
+    WrapButton(Workers[I].Handle);
   end;
-  AgentNote := LabelAt(Agents,0,125,'');
+  AgentNote := LabelAt(Agents,0,142,'');
+  RefreshButton := TNewButton.Create(Agents);
+  RefreshButton.Parent := Agents.Surface;
+  RefreshButton.SetBounds(0,ScaleY(187),ScaleX(140),ScaleY(28));
+  RefreshButton.Caption := T('Check again','다시 확인');
+  RefreshButton.OnClick := @RefreshAgents;
   ModePage := CreateInputOptionPage(Agents.ID,T('Mode','모드'),T('Choose features','기능 선택'),'',True,False);
-  ModePage.Add(T('Light — instructions, memory and handoff','간편 — 지침, 메모리, 인수인계'));
-  ModePage.Add(T('Full — also usage routing and Claude hook','전체 — 사용량 기반 배정 및 Claude 훅 포함'));
-  if Param('MODE','full') = 'light' then ModePage.SelectedValueIndex := 0 else ModePage.SelectedValueIndex := 1;
+  ModePage.Add(T('Light — Share instructions, notes and project status.','간편 — 지침, 기록과 프로젝트 현황을 공유합니다.'));
+  ModePage.Add(T('Full (recommended) — Also assign work by usage and show usage in Claude.',
+    '전체 (권장) — 사용량에 따라 일을 배정하고 Claude에 사용량도 표시합니다.'));
   Preview := CreateCustomPage(ModePage.ID,T('Review changes','변경 사항 확인'),
     T('Continue to approve and install these changes.','계속하면 다음 변경 사항을 승인하고 설치합니다.'));
   Memo := TNewMemo.Create(Preview);
@@ -401,16 +523,37 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Root, Args, Help: String;
+  OK: Boolean;
 begin
   if CurUninstallStep = usUninstall then begin
     Lang := ActiveLanguage;
+    Root := ExpandConstant('{app}');
     RegQueryStringValue(HKCU,'Software\T3Harness','Node',Node);
     RegQueryStringValue(HKCU,'Software\T3Harness','Data',Data);
-    if not RunCLI(ExpandConstant('{app}'),'uninstall') then begin
-      SuppressibleMsgBox(OutputText,mbError,MB_OK,IDOK);
-      Abort;
+    Args := 'uninstall';
+    OK := FileExists(Node) and FileExists(Root + '\run.cjs') and FileExists(Root + '\app\bin\harness.mjs');
+    if OK and not UninstallSilent then begin
+      OK := RunCLI(Root,'detect --json');
+      if OK then DeleteData := MsgBox(T('Also delete harness data (memory, handoffs, backups)? Usually No.',
+        '하네스 데이터(기록, 인수인계, 백업)도 삭제할까요? 보통은 아니요를 선택하세요.') + #13#10 + Data,
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+      if DeleteData then Args := Args + ' --delete-data';
+    end;
+    if OK then OK := RunCLI(Root,Args);
+    if not OK then begin
+      Help := T('Automatic unhooking failed. Remove these items manually:',
+        '자동 연결 해제에 실패했습니다. 다음 항목을 직접 삭제하세요.') + #13#10 +
+        'CLAUDE.md / AGENTS.md: <!-- t3-harness:begin ... --> ... <!-- t3-harness:end ... -->' + #13#10 +
+        'T3 settings.json: mcpServers > t3-harness' + #13#10 +
+        'Claude settings.json: UserPromptSubmit ' + T('hook containing --t3h','중 --t3h가 있는 훅') + #13#10 +
+        T('Continue removing the program anyway?', '그래도 프로그램을 제거할까요?');
+      Log(Help);
+      if not UninstallSilent then
+        if MsgBox(Help,mbError,MB_YESNO or MB_DEFBUTTON2) <> IDYES then Abort;
     end;
   end;
-  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent and not DeleteData then
     MsgBox(T('Data kept in ', '데이터 보관 위치 ') + Data,mbInformation,MB_OK);
 end;

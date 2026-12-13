@@ -43,7 +43,7 @@ export function fake(list=['claudeAgent','codex','opencode','cursor'],custom=fal
   const run=(...args)=>spawnSync(process.execPath,[cli,...args],{env,encoding:'utf8',timeout:10000,windowsHide:true})
   function cleanup() {
     if (path.dirname(base)!==tmp || !path.basename(base).startsWith('home-')) throw Error('unexpected path')
-    fs.rmSync(base,{recursive:true,force:true})
+    fs.rmSync(base,{recursive:true,force:true,maxRetries:8,retryDelay:100})
   }
   return {home,t3,data,env,ini,md,hooks,settings,cache,run,cleanup,codex}
 }

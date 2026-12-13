@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import {home,homes,caches,t3,cloud,dataHome} from './paths.mjs'
+import {home,providerHomes,t3Paths,cloud,dataHome} from './paths.mjs'
 
 export function providers(strict=false) {
+  const {homes}=providerHomes(), {caches}=t3Paths()
   const files = new Map([['claude','claudeAgent'],['codex','codex'],['opencode','opencode']])
   if (fs.existsSync(caches)) for (const file of fs.readdirSync(caches)) {
     if (!/^[a-z][a-z0-9_-]*\.json$/i.test(file)) continue
@@ -17,11 +18,14 @@ export function providers(strict=false) {
     try { x=JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')) }
     catch(e) { if (strict && e.code!=='ENOENT') throw e }
     if (!Object.hasOwn(homes,id) && typeof x?.installed!=='boolean') continue
-    const type=x?.auth?.type ?? ''
+    const type=typeof x?.auth?.type==='string'?x.auth.type:''
+    const plan=/^[\w .+-]{1,40}$/.test(type)?type:''
     const billing=/api/i.test(type)?'paid':/^(Claude (Pro|Max|Team)|chatgpt)$/i.test(type)?'subscription':'unknown'
     const installed=x ? x.installed===true : fs.existsSync(homes[id])
     const enabled=x?.enabled===true
     const ready=installed && enabled && x.status==='ready' && !['unauthenticated','error'].includes(x.auth?.status)
+    const reason=ready?'ready':!x?'not detected':!installed?'not installed':!enabled?'turned off in T3':
+      ['unauthenticated','error'].includes(x.auth?.status) || x.status==='unauthenticated'?'sign-in needed':'not detected'
     const modelIds=Array.isArray(x?.models)?x.models.map(m=>m?.slug||m?.id)
       .filter(s=>typeof s==='string' && /^[\w./:+-]+$/.test(s) && !s.includes('://')):[]
     const limits=x?.usageLimits
@@ -31,7 +35,7 @@ export function providers(strict=false) {
       usedPercent:w.usedPercent,windowDurationMins:Number.isFinite(w.windowDurationMins)?w.windowDurationMins:null,
       resetsAt:date(w.resetsAt)
     })):[]
-    agents[id]={installed,enabled,ready,billing,models:modelIds.length,modelIds,usage:!!windows.length,
+    agents[id]={installed,enabled,ready,billing,reason,plan,models:modelIds.length,modelIds,usage:!!windows.length,
       status:ready?'ready':!x && installed?'unknown-auth':'unavailable',windows,untracked:!windows.length && limits?.unavailable?.reason==='unsupported',checkedAt:date(limits?.checkedAt)}
   }
   return agents
@@ -39,6 +43,7 @@ export function providers(strict=false) {
 const date=v=>typeof v==='string' && Number.isFinite(Date.parse(v))?new Date(v).toISOString():null
 
 export function detect(dir=dataHome()) {
+  const {t3,caches}=t3Paths()
   let version=''
   try {
     const s=fs.readFileSync(path.join(t3,'userdata','desktop-last-started-version'),'utf8').trim()

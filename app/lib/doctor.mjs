@@ -3,7 +3,7 @@ import path from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {isDeepStrictEqual as equal} from 'node:util'
 import {randomUUID} from 'node:crypto'
-import {cloud,dataHome,settings} from './paths.mjs'
+import {cloud,dataHome,home,providerHomes,t3Paths} from './paths.mjs'
 import {readText,atomicWrite} from './fsx.mjs'
 import {parseObject} from './jsonedit.mjs'
 import {detect} from './detect.mjs'
@@ -26,6 +26,12 @@ function probe({command,args}) {
   return !!replies.find(x=>x.id===1)?.result.capabilities &&
     equal(names?.sort(),['handoff','harness_usage','memory_save','memory_search'])
 }
+export function redact(text,dir=home,user=process.env.USERNAME) {
+  const escape=s=>s.replace(/[.*+?^{}$()|[\]\\]/g,'\\$&')
+  text=text.replace(/[^\s@<>]+@[^\s@<>]+/gu,'[email]')
+  if (dir) text=text.replace(new RegExp(dir.split(/[\\/]/).map(escape).join('[\\\\/]'),'gi'),'~')
+  return user?text.replace(new RegExp(escape(user),'gi'),'<user>'):text
+}
 export function doctor() {
   const checks=[]
   let c
@@ -45,6 +51,10 @@ export function doctor() {
     ...['blocks','detect','doctor','fsx','instructions','jsonedit','memory','paths','plan','usage'].map(n=>'lib/'+n+'.mjs'),
     ...['lead','worker-implement','worker-research','finish','models.template'].map(n=>'templates/'+n+'.md')]
     .every(s=>fs.existsSync(path.join(app,s))),'Reinstall missing app files.','누락된 앱 파일을 다시 설치하세요.')
+  const {settings}=t3Paths()
+  for (const {id,source} of providerHomes().warnings)
+    checks.push({name:id+' home from '+source+' not usable: expected an absolute Windows path',status:'warn',
+      fix:c.lang==='ko'?'Windows 절대 경로가 필요해 기본 폴더를 사용합니다.':'Using default.'})
   const {t3,agents}=detect(dir)
   check('T3',()=>t3.found,'Start T3 and sign in.','T3를 실행하고 로그인하세요.')
   check('T3 '+(t3.version||'?'),()=>verifiedVersions.has(t3.version),'Version unverified. Check provider detection.','검증되지 않은 버전입니다. 제공자 인식을 확인하세요.',true)

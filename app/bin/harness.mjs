@@ -12,7 +12,29 @@ async function run() {
     } else print(usage())
     return
   }
-  const {UserError,writeText}=await import('../lib/fsx.mjs')
+  const {UserError,writeText,readText}=await import('../lib/fsx.mjs')
+  if (command==='memory'||command==='handoff') {
+    const {parseArgs}=await import('node:util')
+    const {dataHome}=await import('../lib/paths.mjs')
+    const {save,search,handoff}=await import('../lib/memory.mjs')
+    const [action,...rest]=args
+    const keys=command==='memory'?{save:['kind','source','project','tags'],search:['project','limit']}:
+      {read:[],write:['file']}
+    if (!Object.hasOwn(keys,action)) throw new UserError('Invalid '+command+' action')
+    const options=Object.fromEntries(keys[action].map(k=>[k,{type:'string'}]))
+    let parsed
+    try { parsed=parseArgs({args:rest,options,allowPositionals:true}) }
+    catch { throw new UserError('Invalid '+command+' options') }
+    const {values:v,positionals}=parsed, dir=dataHome(), text=positionals.join(' ')
+    if (command==='handoff') {
+      if (positionals.length!==1 || action==='write' && !v.file) throw new UserError('Expected project and --file for write')
+      return console.log(handoff(dir,{action,project:text,content:v.file?readText(v.file).text:undefined}))
+    }
+    if (action==='save') return console.log(save(dir,{...v,text,tags:v.tags?.split(',').map(s=>s.trim())}))
+    const limit=Number(v.limit??5)
+    if (!Number.isSafeInteger(limit) || limit<1) throw new UserError('Expected a positive limit')
+    return console.log(search(dir,{query:text,project:v.project,limit}))
+  }
   if (command==='detect') {
     const {detect,toIni}=await import('../lib/detect.mjs')
     const report=detect()
@@ -24,10 +46,13 @@ async function run() {
     return
   }
   if (command==='doctor') {
-    const {doctor}=await import('../lib/doctor.mjs')
+    const {doctor,redact}=await import('../lib/doctor.mjs')
     const checks=doctor()
     if (has('json') && !has('report')) print(checks)
-    else for (const {name,status,fix} of checks) console.log([status,name,fix].filter(Boolean).join('  '))
+    else for (const {name,status,fix} of checks) {
+      const line=[status,name,fix].filter(Boolean).join('  ')
+      console.log(has('report')?redact(line):line)
+    }
     if (checks.some(c=>c.status==='fail')) process.exitCode=2
     return
   }
@@ -39,7 +64,7 @@ async function run() {
     return
   }
   if (!['pause','resume','uninstall','finish','lint-models'].includes(command))
-    throw new UserError('Expected detect, plan, install, uninstall, pause, resume, doctor, usage, finish or lint-models.')
+    throw new UserError('Expected detect, plan, install, uninstall, pause, resume, doctor, usage, memory, handoff, finish or lint-models.')
   const c=loadConfig()
   if (command==='uninstall') return uninstall(c,has('delete-data'))
   if (command==='lint-models'||command==='finish') {

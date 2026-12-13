@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
-import {dataHome,defaultData,locator,homes,settings,cloud} from './paths.mjs'
+import {dataHome,defaultData,locator,providerHomes,t3Paths,cloud} from './paths.mjs'
 import {UserError,readText,writeText,atomicWrite,backupFile,withLock,sha256} from './fsx.mjs'
 import {parseObject,editJson} from './jsonedit.mjs'
 import {hasBlock,upsertBlock,removeBlock} from './blocks.mjs'
@@ -10,6 +10,7 @@ import {render} from './instructions.mjs'
 import {providers} from './detect.mjs'
 
 export function validate(c) {
+  const {homes}=providerHomes()
   const ids=[c.lead,...(Array.isArray(c.workers)?c.workers:[])]
   if (!Array.isArray(c.workers) || !ids.every(id=>Object.hasOwn(homes,id)) || new Set(ids).size!==ids.length ||
     !['light','full'].includes(c.mode) || !['en','ko'].includes(c.lang) ||
@@ -81,6 +82,7 @@ function changeSettings(value,item,c,remove,previous) {
   }
 }
 export function targets(c) {
+  const {homes}=providerHomes(), {settings}=t3Paths()
   const list=[{action:'mcp',file:settings,id:'t3-harness',entry:mcpEntry(c)}]
   for (const id of [c.lead,...c.workers]) {
     const role=id===c.lead?'lead':id==='opencode'?'worker-research':'worker-implement'
@@ -152,7 +154,11 @@ export function buildPlan(c,operation='install') {
   return steps
 }
 export function preview(c) {
-  const rows=buildPlan(c).map(s=>s.summary+'\n    '+s.file)
+  const steps=buildPlan(c)
+  const rows=steps.map(s=>s.summary+'\n    '+s.file)
+  if (steps.some(s=>s.action==='hook' && !s.remove && s.body.hooks.UserPromptSubmit.some(g=>
+    Array.isArray(g?.hooks)?g.hooks.some(h=>!ours(h)):!!g?.type && !ours(g))))
+    rows.unshift(c.lang==='ko'?'기존 Claude 메시지 훅이 있습니다. 두 훅이 모두 실행됩니다.':'Existing Claude message hook found; both will run.')
   if (cloud(c.dataDir)) rows.unshift(c.lang==='ko'?'주의: 클라우드 동기화 폴더입니다.':'Warning: cloud-synced folder.')
   return rows.join('\n')
 }
@@ -223,10 +229,14 @@ export function uninstall(c,deleteData=false) {
   }
   const projects=path.join(dir,'projects')
   if (fs.existsSync(projects) && !fs.lstatSync(projects).isSymbolicLink())
-    for (const name of fs.readdirSync(projects)) if (/^[a-z0-9-]+$/.test(name)) remove('projects',name,'STATUS.md')
+    for (const name of fs.readdirSync(projects)) if (/^[\p{L}\p{N}-]+$/u.test(name)) remove('projects',name,'STATUS.md')
   remove('memory','entries.jsonl')
   for (const file of ['harness.log','harness.log.1']) remove('logs',file)
   for (const name of ['manifest.json','config.json','FINISH.md','models.template.md','models.md']) remove(name)
+  const wizard=path.join(dir,'wizard.ini')
+  if (fs.existsSync(wizard) && fs.lstatSync(wizard).isFile() &&
+      readText(wizard).text.replaceAll('\r','').startsWith('[install]\nappDir='+c.appDir+'\ndataDir='+c.dataDir+'\n'))
+    remove('wizard.ini')
   if (parseObject(locator).dataDir===c.dataDir) fs.unlinkSync(locator)
   for (const folder of [...folders].reverse()) if (!fs.readdirSync(folder).length) fs.rmdirSync(folder)
 }

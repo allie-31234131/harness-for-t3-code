@@ -133,10 +133,13 @@ test('custom folder preserves unrelated files and original missing newline',t=>{
   write(f.md,'no newline')
   const other=path.join(f.data,'projects','mine','notes.txt')
   write(other,'keep')
+  const ini=path.join(f.data,'wizard.ini')
+  write(ini,'unrelated')
   f.install()
   f.install()
   f.ok('uninstall','--delete-data')
   assert.equal(read(other),'keep')
+  assert.equal(read(ini),'unrelated')
   assert.equal(read(f.md),'no newline')
 })
 test('thresholds, stale, reset, weekly pace and null reset',()=>{
@@ -201,13 +204,90 @@ test('instruction size in both languages',t=>{
 })
 
 test('korean substring search and models.md notes after table',async t=>{
-  const fs=await import('node:fs'), path=await import('node:path'), os=await import('node:os')
-  const {save,search}=await import('../app/lib/memory.mjs')
   const {lintModels}=await import('../app/lib/instructions.mjs')
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'t3h-'))
-  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+  const dir=fixture(t).data
   save(dir,{text:'배포 전에 기억을 꼭 확인하세요',kind:'lesson',source:'test'})
   assert.match(search(dir,{query:'기억 확인'}),/배포 전에/)
   fs.writeFileSync(path.join(dir,'models.md'),'# M\n| Provider | Model | Task |\n| --- | --- | --- |\n| codex | gpt-x | code |\n\nNotes: fallback to lead.\n')
   lintModels(dir,{codex:{ready:true,modelIds:['gpt-x']}})
+})
+
+test('T3 provider paths override process settings and are re-read on repair',t=>{
+  const f=fixture(t)
+  const claude=path.join(f.home,'Claude custom')
+  const settings={providerInstances:{
+    claudeAgent:{config:{homePath:claude},environment:[{name:'CLAUDE_CONFIG_DIR',value:'~/ignored'}]},
+    codex:{environment:[null,{name:'CODEX_HOME',value:4},{name:'CODEX_HOME',value:'~/Codex custom'}]}
+  }}
+  write(f.settings,JSON.stringify(settings))
+  f.install()
+  const md=path.join(claude,'CLAUDE.md')
+  assert.match(read(md),/t3-harness:begin/)
+  assert.match(read(path.join(claude,'settings.json')),/--t3h/)
+  assert.match(read(path.join(f.home,'Codex custom','AGENTS.md')),/t3-harness:begin/)
+  assert.doesNotMatch(read(f.md),/t3-harness/)
+  f.ok('doctor','--json')
+  settings.providerInstances.claudeAgent.config.homePath='/mnt/c/wsl'
+  settings.providerInstances.codex.config={homePath:'relative'}
+  write(f.settings,JSON.stringify({...json(f.settings),...settings}))
+  f.install()
+  assert.doesNotMatch(read(md),/t3-harness:begin/)
+  assert.match(read(path.join(f.home,'.claude','CLAUDE.md')),/t3-harness:begin/)
+  assert.match(read(path.join(f.home,'.codex','AGENTS.md')),/t3-harness:begin/)
+  assert.match(f.ok('doctor','--report'),/warn +claude home from T3 settings not usable: /)
+})
+test('CLI memory and Korean handoff round trip with safe project names',t=>{
+  const f=fixture(t,undefined,true), project='블로그 리뉴얼'
+  f.install()
+  const file=path.join(f.home,'draft.md')
+  write(file,'다음 단계는 테스트')
+  f.ok('handoff','write',project,'--file',file)
+  assert.match(f.ok('handoff','read',project),/다음 단계/)
+  f.ok('memory','save','--kind','decision','--source','review','--project',project,'--tags','리뷰,개발','신규','디자인')
+  assert.match(f.ok('memory','search','리뷰','디자인','--limit','1','--project',project),/신규 디자인/)
+  assert.doesNotMatch(f.ok('memory','search','디자인','--project','다른 프로젝트'),/신규/)
+  assert.equal(f.run('memory','save','--kind','lesson','oops').status,2)
+  assert.equal(f.run('memory','search','text','--limit','NaN').status,2)
+  for (const name of ['../a','a\\b','...','con','NUL.txt','COM1','lpt9','x.','x ','한'.repeat(61)])
+    assert.throws(()=>handoff(f.data,{action:'read',project:name}),/project/)
+  f.ok('uninstall','--delete-data')
+  assert.ok(!fs.existsSync(f.data))
+})
+test('model errors identify every offending row and cap suggestions',async t=>{
+  const f=fixture(t)
+  const {lintModels}=await import('../app/lib/instructions.mjs')
+  const modelIds=Array.from({length:17},(_,i)=>'model-'+i)
+  write(path.join(f.data,'models.md'),'# Title\n\n| Provider | Model | Task |\n| --- | --- | --- |\n| missing | m | task |\n| off | m | task |\n| codex | bad | task |')
+  assert.throws(()=>lintModels(f.data,{off:{ready:false},codex:{ready:true,modelIds}}),e=>{
+    assert.match(e.message,/row 5 .*unknown provider\n.*row 6 .*provider not ready\n.*row 7 .*model not offered.*model-14/)
+    assert.doesNotMatch(e.message,/model-15/)
+    return true
+  })
+})
+test('doctor report removes home, username and email even outside paths',async t=>{
+  const {redact}=await import('../app/lib/doctor.mjs')
+  assert.equal(redact('C:\\Users\\A.b\\x C:/Users/A.b/y prefixA.B test@example.org','C:\\Users\\A.b','A.b'),
+    '~\\x ~/y prefix<user> [email]')
+  const f=fixture(t)
+  f.env.USERNAME='clauDE'
+  f.install()
+  assert.match(f.ok('doctor','--json'),/claude block/)
+  assert.doesNotMatch(f.ok('doctor','--report'),/claude|@/i)
+})
+test('detect INI exposes only safe plans and reasons, and preview flags other hooks',t=>{
+  const f=fixture(t), file=path.join(f.home,'detect.ini')
+  const cache=json(f.cache('codex'))
+  cache.auth.type='never@example.invalid'
+  cache.auth.status='unauthenticated'
+  write(f.cache('codex'),JSON.stringify(cache))
+  f.ok('detect','--ini',file)
+  const ini=read(file)
+  assert.match(ini,/reason=ready\s+plan=Claude Pro/)
+  assert.match(ini,/reason=sign-in needed\s+plan=\r?\n/)
+  assert.match(ini,/reason=not installed/)
+  assert.doesNotMatch(ini,/email|workspaceId|SECRET_|@|label/i)
+  cache.auth.status='authenticated'
+  write(f.cache('codex'),JSON.stringify(cache))
+  assert.match(f.ok('plan','--config',f.ini),/Existing Claude message hook found; both will run/)
+  assert.match(f.ok('plan','--config',f.ini,'--lang','ko'),/두 훅/)
 })

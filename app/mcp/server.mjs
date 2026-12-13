@@ -11,11 +11,11 @@ function tool(name,description,properties,required,run) {
   return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},run}
 }
 const tools=[
-  tool('harness_usage','Show ready provider usage windows and modes.',{},[],()=>JSON.stringify(usage(dir))),
-  tool('memory_search','Find shared notes.',{query:string,project:string,limit:{type:'integer',minimum:1}},['query'],args=>search(dir,args)),
-  tool('memory_save','Save a shared cross-agent note.',{text:{...string,maxLength:1000},kind:{enum:kinds},project:string,
+  tool('harness_usage','Current usage modes per agent. Check before delegating.',{},[],()=>JSON.stringify(usage(dir))),
+  tool('memory_search','Search shared lessons, decisions and preferences when starting project work or revisiting a decision.',{query:string,project:string,limit:{type:'integer',minimum:1}},['query'],args=>search(dir,args)),
+  tool('memory_save','Save a short reusable lesson, decision or fact for all agents with a source. Never credentials.',{text:{...string,maxLength:1000},kind:{enum:kinds},project:string,
     tags:{type:'array',items:string},source:string},['text','kind','source'],args=>save(dir,args)),
-  tool('handoff','Read or replace current project status.',{project:string,action:{enum:['read','write']},content:string},
+  tool('handoff','Read or replace project STATUS (current state and next step) so another agent or session can continue.',{project:string,action:{enum:['read','write']},content:string},
     ['project','action'],args=>handoff(dir,args))
 ]
 function call(params) {
