@@ -545,6 +545,7 @@ begin
     if not OK then begin
       Help := T('Automatic unhooking failed. Remove these items manually:',
         '자동 연결 해제에 실패했습니다. 다음 항목을 직접 삭제하세요.') + #13#10 +
+        OutputText + #13#10 +
         'CLAUDE.md / AGENTS.md: <!-- t3-harness:begin ... --> ... <!-- t3-harness:end ... -->' + #13#10 +
         'T3 settings.json: mcpServers > t3-harness' + #13#10 +
         'Claude settings.json: UserPromptSubmit ' + T('hook containing --t3h','중 --t3h가 있는 훅') + #13#10 +

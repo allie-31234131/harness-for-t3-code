@@ -30,7 +30,7 @@ export function redact(text,dir=home,user=process.env.USERNAME) {
   const escape=s=>s.replace(/[.*+?^{}$()|[\]\\]/g,'\\$&')
   text=text.replace(/[^\s@<>]+@[^\s@<>]+/gu,'[email]')
   if (dir) text=text.replace(new RegExp(dir.split(/[\\/]/).map(escape).join('[\\\\/]'),'gi'),'~')
-  return user?text.replace(new RegExp(escape(user),'gi'),'<user>'):text
+  return user && user.length>=3?text.replace(new RegExp(escape(user),'gi'),'<user>'):text
 }
 export function doctor() {
   const checks=[]
