@@ -63,10 +63,26 @@ async function run() {
     else apply(buildPlan(c))
     return
   }
-  if (!['pause','resume','uninstall','finish','lint-models'].includes(command))
-    throw new UserError('Expected detect, plan, install, uninstall, pause, resume, doctor, usage, memory, handoff, finish or lint-models.')
+  if (!['pause','resume','uninstall','finish','lint-models','set-thresholds'].includes(command))
+    throw new UserError('Expected detect, plan, install, uninstall, pause, resume, doctor, usage, memory, handoff, finish, lint-models or set-thresholds.')
   const c=loadConfig()
   if (command==='uninstall') return uninstall(c,has('delete-data'))
+  if (command==='set-thresholds') {
+    const t=structuredClone(c.thresholds??{})
+    t.lead??={conserve:50,critical:75}; t.worker??={hardOnly:80,exhausted:95}
+    const flags={'lead-conserve':['lead','conserve'],'lead-critical':['lead','critical'],
+      'worker-hard-only':['worker','hardOnly'],'worker-exhausted':['worker','exhausted']}
+    for (const [flag,[group,key]] of Object.entries(flags)) if (has(flag)) {
+      const n=Number(option(flag))
+      if (!Number.isInteger(n) || n<1 || n>100) throw new UserError('--'+flag+' must be an integer 1-100')
+      t[group][key]=n
+    }
+    if (!(t.lead.conserve<t.lead.critical) || !(t.worker.hardOnly<t.worker.exhausted))
+      throw new UserError('Expected lead conserve < critical and worker hard-only < exhausted')
+    c.thresholds=t
+    apply(buildPlan(c))
+    return console.log(JSON.stringify(t))
+  }
   if (command==='lint-models'||command==='finish') {
     if (command==='finish' && !has('done')) throw new UserError('Specify finish --done')
     const {lintModels}=await import('../lib/instructions.mjs')

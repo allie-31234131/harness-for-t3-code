@@ -21,8 +21,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 
 [Messages]
-en.FinishedLabel=Fully quit T3 Code (including the tray) and restart it. Open a NEW chat with your lead and send “Finish the harness setup”.
-ko.FinishedLabel=트레이에서도 T3 Code를 완전히 종료하고 다시 실행하세요. 리드와 새 대화를 열고 “하네스 설정 마무리해줘”라고 보내세요.
+en.FinishedLabel=Almost done. Your lead AI finishes the parts that need judgment.%n%n1. Fully quit T3 Code (including the tray) and start it again.%n2. Open a NEW chat with your lead AI and paste the text below.
+ko.FinishedLabel=거의 끝났습니다. 판단이 필요한 마무리는 리드 AI가 합니다.%n%n1. 트레이에서도 T3 Code를 완전히 종료하고 다시 실행하세요.%n2. 리드 AI와 새 대화를 열고 아래 문장을 붙여 넣으세요.
 
 [CustomMessages]
 en.CheckName=T3 Harness check
@@ -51,7 +51,8 @@ var
   Download: TDownloadWizardPage;
   Status, Link, AgentNote: TNewStaticText;
   InstallButton, CheckButton, RefreshButton: TNewButton;
-  Memo: TNewMemo;
+  Memo, PromptMemo: TNewMemo;
+  CopyButton: TNewButton;
   IDs, DisplayNames: array[0..2] of String;
   Leads: array[0..2] of TNewRadioButton;
   Workers: array[0..2] of TNewCheckBox;
@@ -349,8 +350,48 @@ begin
     or ((Base <> '') and (Pos(AddBackslash(Base),Path)=1));
 end;
 
+function StringChange2(S: String): String;
+begin
+  Result := S;
+  StringChangeEx(Result, '''', '''''', True);
+end;
+
+function FinishPrompt: String;
+begin
+  Result := T('Finish the T3 Harness setup: read ' + AddBackslash(Data) + 'FINISH.md and follow it step by step.',
+    '하네스 설정을 마무리해줘. ' + AddBackslash(Data) + 'FINISH.md 안내서를 읽고 순서대로 진행해줘.');
+end;
+
+procedure CopyPrompt(Sender: TObject);
+var
+  FileName: String;
+  Lines: TArrayOfString;
+  Code: Integer;
+begin
+  FileName := ExpandConstant('{tmp}\prompt.txt');
+  SetArrayLength(Lines,1);
+  Lines[0] := FinishPrompt;
+  if SaveStringsToUTF8File(FileName,Lines,False) and
+     Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+       '-NoProfile -NonInteractive -Command "(Get-Content -Raw -Encoding UTF8 -LiteralPath ''' +
+       StringChange2(FileName) + ''').Trim() | Set-Clipboard"', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) then
+    CopyButton.Caption := T('Copied','복사됨')
+  else begin
+    PromptMemo.SelectAll;
+    WizardForm.ActiveControl := PromptMemo;
+    CopyButton.Caption := T('Press Ctrl+C','Ctrl+C를 누르세요');
+  end;
+end;
+
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  if CurPageID = wpFinished then begin
+    PromptMemo.Text := FinishPrompt;
+    PromptMemo.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
+    CopyButton.Top := PromptMemo.Top + PromptMemo.Height + ScaleY(8);
+    PromptMemo.Visible := True;
+    CopyButton.Visible := True;
+  end;
   if CurPageID = Preview.ID then WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
 end;
 
@@ -520,6 +561,18 @@ begin
   Memo.Align := alClient;
   Memo.ReadOnly := True;
   Memo.ScrollBars := ssVertical;
+  PromptMemo := TNewMemo.Create(WizardForm);
+  PromptMemo.Parent := WizardForm.FinishedPage;
+  PromptMemo.SetBounds(WizardForm.FinishedLabel.Left,ScaleY(200),WizardForm.FinishedLabel.Width,ScaleY(56));
+  PromptMemo.ReadOnly := True;
+  PromptMemo.WordWrap := True;
+  PromptMemo.Visible := False;
+  CopyButton := TNewButton.Create(WizardForm);
+  CopyButton.Parent := WizardForm.FinishedPage;
+  CopyButton.SetBounds(WizardForm.FinishedLabel.Left,ScaleY(264),ScaleX(160),ScaleY(28));
+  CopyButton.Caption := T('Copy text','문장 복사');
+  CopyButton.OnClick := @CopyPrompt;
+  CopyButton.Visible := False;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

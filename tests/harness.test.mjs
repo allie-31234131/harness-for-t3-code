@@ -291,3 +291,24 @@ test('detect INI exposes only safe plans and reasons, and preview flags other ho
   assert.match(f.ok('plan','--config',f.ini),/Existing Claude message hook found; both will run/)
   assert.match(f.ok('plan','--config',f.ini,'--lang','ko'),/두 훅/)
 })
+
+test('finish guide numbers steps, lists instruction files, and tunes thresholds safely',t=>{
+  const f=fixture(t)
+  for (const [lang,mode,workers,tuned] of [['en','full',['codex'],true],['ko','light',[],false]]) {
+    const body=render('finish',{lang,lead:'claude',workers,appDir:root,dataDir:f.data,nodePath:'C:\\node.exe',mode,setupPending:true})
+    const steps=body.split('\n').filter(l=>/^\d+\. /.test(l)).map(l=>parseInt(l))
+    assert.deepEqual(steps,steps.map((_,i)=>i+1))
+    assert.doesNotMatch(body,/^#\. |\{\{/m)
+    assert.match(body,/CLAUDE\.md/)
+    assert.equal(/set-thresholds/.test(body),tuned)
+    assert.equal(/AGENTS\.md/.test(body),workers.length>0)
+  }
+  f.install()
+  assert.equal(f.run('set-thresholds','--lead-conserve','90').status,2)
+  assert.equal(f.run('set-thresholds','--worker-exhausted','abc').status,2)
+  f.ok('set-thresholds','--lead-conserve','60','--lead-critical','85')
+  const c=json(path.join(f.data,'config.json'))
+  assert.deepEqual(c.thresholds,{lead:{conserve:60,critical:85},worker:{hardOnly:80,exhausted:95}})
+  assert.equal(c.setupPending,true)
+  assert.ok(!JSON.parse(f.ok('doctor','--json')).some(x=>x.status==='fail'))
+})
