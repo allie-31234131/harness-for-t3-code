@@ -52,7 +52,7 @@ tests/                      node --test; fixtures/homes/* fake USERPROFILE trees
 - `harness pause` / `resume` — remove / re-add blocks, hook and MCP entry; keep app + data.
 - `harness doctor [--json] [--report]` — `--report` = redacted text safe to paste into a GitHub issue.
 - `harness usage --line` — Claude hook output (one line). `harness usage --json`.
-- `harness finish --done` — clears setup-pending state and regenerates blocks.
+- `harness finish --done` — marks setup finished (doctor stops showing the finish prompt).
 - `harness lint-models` — checks data/models.md structure and that every model it names exists in T3's model lists.
 
 Wizard config INI:
@@ -125,8 +125,8 @@ data dir writable and not cloud-synced; memory lines parse; models.md present (a
 - Lead file: Claude `<claudeHome>/CLAUDE.md`, Codex `<codexHome>/AGENTS.md`, OpenCode `~/.config/opencode/AGENTS.md`.
 - Lead block: role, delegation rule ("do small things yourself (<= ~3 files or faster than writing a brief); delegation costs a
   fresh context"), read `models.md` before delegating non-trivial work, usage modes meaning (full mode only), memory/handoff tool
-  use, brief format, always verify a worker's result, never use paid providers without asking. While setup is pending, one extra
-  line: "Setup pending: before other work, read <dataDir>\FINISH.md and follow it; tell the user briefly."
+  use, brief format, always verify a worker's result, never use paid providers without asking. Setup finishing is never forced into chats: it starts only when the user pastes the
+  finish prompt (installer finish page with Copy button; also shown by doctor / Start-menu check while setup is unfinished).
 - Worker blocks (implement / research) in each worker's file: follow the brief, run its verification, report LESSON lines.
 - Claude hook (full mode, Claude present): `<claudeHome>/settings.json` hooks.UserPromptSubmit gets
   `{"type":"command","command":"\"<nodePath>\" \"<appDir>\\app\\bin\\harness.mjs\" usage --line --t3h","timeout":5}`;

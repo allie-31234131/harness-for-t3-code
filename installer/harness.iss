@@ -21,8 +21,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 
 [Messages]
-en.FinishedLabel=Almost done. Your lead AI finishes the parts that need judgment.%n%n1. Fully quit T3 Code (including the tray) and start it again.%n2. Open a NEW chat with your lead AI and paste the text below.
-ko.FinishedLabel=거의 끝났습니다. 판단이 필요한 마무리는 리드 AI가 합니다.%n%n1. 트레이에서도 T3 Code를 완전히 종료하고 다시 실행하세요.%n2. 리드 AI와 새 대화를 열고 아래 문장을 붙여 넣으세요.
+en.FinishedLabel=Almost done. Your lead AI finishes the parts that need judgment.%n%n1. Fully quit T3 Code (including the tray) and start it again.%n2. Whenever you are ready, open a NEW chat with your lead AI and paste the text below. Nothing interrupts your other chats until then. The text is also shown by “T3 Harness check” in the Start menu.
+ko.FinishedLabel=거의 끝났습니다. 판단이 필요한 마무리는 리드 AI가 합니다.%n%n1. 트레이에서도 T3 Code를 완전히 종료하고 다시 실행하세요.%n2. 준비되면 리드 AI와 새 대화를 열고 아래 문장을 붙여 넣으세요. 그 전까지 다른 대화를 방해하지 않습니다. 이 문장은 시작 메뉴의 “T3 Harness 점검”에서도 다시 볼 수 있습니다.
 
 [CustomMessages]
 en.CheckName=T3 Harness check

@@ -49,7 +49,8 @@ test('detection, dry run, install twice, diagnostics, pause, finish, uninstall',
     assert.ok(read(file).startsWith('\uFEFF'))
     assert.doesNotMatch(read(file),/(?<!\r)\n/)
   }
-  assert.match(read(f.md),/Setup pending/)
+  assert.doesNotMatch(read(f.md),/Setup pending|FINISH\.md/)
+  assert.match(f.ok('doctor'),/setup not finished.+FINISH\.md/)
   assert.match(read(f.hooks),/--t3h/)
   assert.doesNotMatch(f.ok('doctor','--report'),privateData)
   assert.ok(!JSON.parse(f.ok('doctor','--json')).some(c=>c.status==='fail'))
@@ -71,7 +72,7 @@ test('detection, dry run, install twice, diagnostics, pause, finish, uninstall',
   write(models,template+'| claude | '+agents.claude.modelIds[0]+' | coding |\n')
   f.ok('lint-models')
   f.ok('finish','--done')
-  assert.doesNotMatch(read(f.md),/Setup pending/)
+  assert.doesNotMatch(f.ok('doctor'),/setup not finished/)
   f.install()
   assert.equal(json(path.join(f.data,'config.json')).setupPending,false)
   write(f.md,read(f.md)+'after\r\n')

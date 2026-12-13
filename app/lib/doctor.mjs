@@ -11,7 +11,7 @@ import {hasBlock} from './blocks.mjs'
 import {loadConfig,mcpEntry,hook,targets} from './plan.mjs'
 import {usage} from './usage.mjs'
 import {readMemory} from './memory.mjs'
-import {lintModels} from './instructions.mjs'
+import {lintModels,finishPrompt} from './instructions.mjs'
 
 // Populate only after a versioned cache fixture and a live smoke test are available.
 const verifiedVersions=new Set()
@@ -88,6 +88,8 @@ export function doctor() {
   check('memory',()=>!(memory=readMemory(dir)).corrupt,'Repair invalid entries.jsonl lines.','entries.jsonl의 잘못된 줄을 복구하세요.')
   check('memory size',()=>memory?.notes.length<=2000,'Archive older notes.','오래된 기록을 보관하세요.',true)
   checks.push({name:c.lang==='ko'?'기본 메모리는 별도로 유지됩니다.':'Native agent memory remains separate.',status:'ok',fix:''})
+  if (c.setupPending) checks.push({name:c.lang==='ko'?'설정 마무리 전':'setup not finished',status:'warn',
+    fix:(c.lang==='ko'?'원할 때 리드 AI와 새 대화에 붙여 넣으세요: ':'When ready, paste into a new lead chat: ')+finishPrompt(c)})
   if (!c.setupPending || fs.existsSync(path.join(dir,'models.md')))
     check('models',()=>{lintModels(dir);return true},'Run harness lint-models.','harness lint-models를 실행하세요.')
   return checks
