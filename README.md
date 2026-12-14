@@ -68,7 +68,7 @@ In *Full* mode the lead checks usage before handing out work (defaults, percent 
 | 1 | worker below 80% | worker takes implementation work as usual |
 | 2 | worker 80–95% (*hard-only*) | its remaining quota is kept for hard work; simple tasks go to the next route in `models.md` (for example a free model) |
 | 3 | a route errors, hits a limit or stalls | the lead retries once with the next route for that task |
-| 4 | worker above 95% (*exhausted*) or every route fails | the lead does the job itself — unless the lead itself is low (*critical*, 75%), then it finishes the current work and tells you when limits reset |
+| 4 | worker above 95% (*exhausted*) or every route fails | the lead does the job itself — unless the lead itself is low (*critical*, 75%), then it only finishes the current work and tells you |
 
 Paid API accounts are never part of this chain unless you allowed them.
 
@@ -191,7 +191,7 @@ Design notes and the full problem/countermeasure list: [DESIGN.md](DESIGN.md). C
 
 **업데이트**: 새 설치 파일을 받아 실행하면 됩니다. 고른 설정과 데이터는 그대로 유지됩니다. 새 버전 알림을 받으려면 이 페이지 위쪽 **Watch → Custom → Releases**를 누르세요.
 
-**한도가 찰 때** (전체 모드, 기본값): 작업자 사용량 80% 미만이면 평소대로 맡기고, 80~95%면 어려운 일에만 쓰고 쉬운 일은 `models.md`의 다음 경로(예: 무료 모델)로 넘깁니다. 경로가 오류나 한도에 걸리면 다음 경로로 한 번 다시 맡기고, 95%를 넘거나 모두 실패하면 리드가 직접 합니다. 리드 자신도 75%를 넘으면 하던 일만 마치고 언제 한도가 풀리는지 알려 줍니다. 기준은 `set-thresholds`로 바꿀 수 있습니다.
+**한도가 찰 때** (전체 모드, 기본값): 작업자 사용량 80% 미만이면 평소대로 맡기고, 80~95%면 어려운 일에만 쓰고 쉬운 일은 `models.md`의 다음 경로(예: 무료 모델)로 넘깁니다. 경로가 오류나 한도에 걸리면 다음 경로로 한 번 다시 맡기고, 95%를 넘거나 모두 실패하면 리드가 직접 합니다. 리드 자신도 75%를 넘으면 하던 일만 마치고 상황을 알려 줍니다. 기준은 `set-thresholds`로 바꿀 수 있습니다.
 
 **제거**: 설정 → 앱 → T3 Harness → 제거. 추가한 것만 지우고, 하네스 데이터는 지울지 물어봅니다(기본은 보관).
 
