@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 — 2026-12-15
+- Lead instructions: if a worker errors, hits a limit or stalls, retry once with the next route, then do it yourself or tell the user (no endless waiting on slow models).
+- `models.md` template: rows for the same task are listed in order of preference (next row = fallback); speed or limits go in the task text.
+- `doctor`: clearer advice on untested T3 versions (switch to Light mode, report on GitHub).
+- Releases are now built, smoke-tested and checksummed by GitHub Actions from the tagged source, with a build provenance attestation you can verify.
+- One version source (`app/package.json`) for the installer, MCP server and tests.
+
 ## 0.1.1 — 2026-12-13 (first public release)
 - Windows installer (Inno Setup, per-user, no admin) with Node.js 22+ detection and optional official Node install (winget or checksum-verified MSI).
 - Lead / worker instruction sections for Claude, Codex and OpenCode, respecting custom provider homes set in T3.

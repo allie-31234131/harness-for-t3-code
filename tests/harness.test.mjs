@@ -334,3 +334,12 @@ test('T3-normalized MCP entry (enabled/transport) is accepted by doctor, finish,
   f.ok('uninstall')
   assert.ok(!json(f.settings).mcpServers?.['t3-harness'])
 })
+
+test('one version source: package.json matches CHANGELOG and the MCP server',()=>{
+  const {version}=JSON.parse(fs.readFileSync(path.join(root,'app','package.json'),'utf8'))
+  assert.match(version,/^\d+\.\d+\.\d+$/)
+  assert.equal(fs.readFileSync(path.join(root,'CHANGELOG.md'),'utf8').match(/^## (\S+)/m)?.[1],version,'Add a CHANGELOG entry for '+version)
+  const r=spawnSync(process.execPath,[path.join(root,'app','mcp','server.mjs')],{encoding:'utf8',
+    input:JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{}})+'\n'})
+  assert.equal(JSON.parse(r.stdout.trim().split('\n')[0]).result.serverInfo.version,version)
+})

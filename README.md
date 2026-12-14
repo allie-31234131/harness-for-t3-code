@@ -1,5 +1,7 @@
 ﻿# Harness for T3 Code (unofficial)
 
+[![CI](https://github.com/allie-31234131/harness-for-t3-code/actions/workflows/ci.yml/badge.svg)](https://github.com/allie-31234131/harness-for-t3-code/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/allie-31234131/harness-for-t3-code)](https://github.com/allie-31234131/harness-for-t3-code/releases/latest) ![Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **One Windows installer that turns the AI agents you already use in [T3 Code](https://t3.codes) — Claude, Codex and OpenCode — into a team:** a lead that delegates, workers that report back, a shared memory they all read, and delegation that respects your remaining subscription usage.
 
 > Unofficial community project. Not affiliated with or endorsed by T3 Code, Anthropic, OpenAI or OpenCode.
@@ -37,8 +39,8 @@ Installer and AI split the work: **the installer does only fixed, reversible fil
 
 ## Install
 
-1. Download **`T3Harness-Setup-0.1.1.exe`** from [Releases](../../releases).
-2. Run it. The installer is **not code-signed yet**, so Windows SmartScreen may warn you: choose **More info → Run anyway** if you trust this release (compare the SHA-256 shown on the release page).
+1. Download the latest **`T3Harness-Setup-x.y.z.exe`** from [Releases](../../releases/latest).
+2. Run it. The installer is **not code-signed yet**, so Windows SmartScreen may warn you: choose **More info → Run anyway** if you trust this release. See [Verify the download](#verify-the-download).
 3. Follow the wizard:
    - **Node.js** — found automatically, or installed in its own window.
    - **Folders** — app: `%LOCALAPPDATA%\Programs\T3Harness`; data: `%USERPROFILE%\.t3-harness` (keep the data folder out of OneDrive/Dropbox).
@@ -52,6 +54,10 @@ Installer and AI split the work: **the installer does only fixed, reversible fil
    ```
 
    The lead runs the checks, looks for conflicts with your existing instructions (it asks before touching anything outside the harness section), asks you three short questions (main kind of work, save quota vs speed, paid use allowed?), writes `models.md`, tests memory and one tiny delegation, and reports back. Until you paste it, nothing interrupts your normal chats; the Start-menu item **T3 Harness check** shows the sentence again.
+
+## Updating
+
+Download the newer setup and run it. Your lead, workers, mode and data are kept; only the harness sections are refreshed. To hear about new versions, click **Watch → Custom → Releases** at the top of this page.
 
 ## Everyday use
 
@@ -108,7 +114,11 @@ Windows **Settings → Apps → T3 Harness → Uninstall**. It removes exactly t
 ## Known limitations
 
 - Windows only. Supported agents: Claude, Codex, OpenCode (other T3 providers are ignored for now).
-- T3's provider cache is an internal, undocumented format; a T3 update can change it. `doctor` warns when your T3 version has not been tested.
+- T3's provider cache is an internal, undocumented format; a T3 update can change it. `doctor` warns when your T3 version has not been tested. If agents or usage then look wrong, run the setup again and choose **Light** mode (roles, memory and handoff keep working), and open an issue.
+
+| T3 Code version | Status |
+|---|---|
+| 0.1.16 | tested (detection, MCP tools, delegation, finishing) |
 - Per machine: install separately on each PC.
 - Not code-signed yet.
 
@@ -118,14 +128,23 @@ Windows **Settings → Apps → T3 Harness → Uninstall**. It removes exactly t
 $options = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',
   "/DIR=`"$env:LOCALAPPDATA\Programs\T3Harness`"", "/DATADIR=`"$env:USERPROFILE\.t3-harness`"",
   "/NODE=`"$((Get-Command node.exe).Source)`"", '/LEAD=claude', '/WORKERS=codex', '/MODE=full', '/HLANG=en')
-(Start-Process .\T3Harness-Setup-0.1.1.exe -ArgumentList $options -Wait -PassThru).ExitCode
+(Start-Process .\T3Harness-Setup-x.y.z.exe -ArgumentList $options -Wait -PassThru).ExitCode
 ```
 
 Node 22+ and a ready lead must already exist. Omitted `/LEAD`, `/WORKERS`, `/MODE` reuse the previous install's choices. Exit code 0 means success.
 
+## Verify the download
+
+Every release is built from the tagged source by [GitHub Actions](../../actions/workflows/release.yml), tested with a silent install / upgrade / uninstall, and published with `SHA256SUMS.txt`. Either check:
+
+```powershell
+(Get-FileHash .\T3Harness-Setup-x.y.z.exe).Hash   # compare with SHA256SUMS.txt
+gh attestation verify .\T3Harness-Setup-x.y.z.exe --repo allie-31234131/harness-for-t3-code   # proves it was built by this repo's workflow
+```
+
 ## Build and test
 
-Zero npm dependencies. With Node 22+ and per-user [Inno Setup 6](https://jrsoftware.org/isinfo.php):
+Zero npm dependencies. With Node 22+ and [Inno Setup 6](https://jrsoftware.org/isinfo.php) (or set `$env:ISCC`):
 
 ```powershell
 node --test tests/                      # unit + integration tests on fake user profiles
@@ -133,7 +152,7 @@ powershell -File installer/build.ps1    # pins the latest Node 22 MSI checksums,
 node installer/smoke.mjs                # silent install / upgrade / uninstall on isolated profiles
 ```
 
-Design notes and the full problem/countermeasure list: [DESIGN.md](DESIGN.md).
+Design notes and the full problem/countermeasure list: [DESIGN.md](DESIGN.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## License
 
@@ -153,9 +172,11 @@ Design notes and the full problem/countermeasure list: [DESIGN.md](DESIGN.md).
 - **안전**: 표시된 구간과 항목 하나씩만 고치고, 고치기 전에 백업하며, 제거하면 추가한 것만 정확히 지웁니다.
 
 **설치**
-1. [Releases](../../releases)에서 `T3Harness-Setup-0.1.1.exe`를 받아 실행합니다. 아직 코드 서명이 없어서 Windows 경고가 뜨면 **추가 정보 → 실행**을 누르세요.
+1. [Releases](../../releases/latest)에서 최신 `T3Harness-Setup-x.y.z.exe`를 받아 실행합니다. 아직 코드 서명이 없어서 Windows 경고가 뜨면 **추가 정보 → 실행**을 누르세요.
 2. 화면을 따라 Node.js 확인(없으면 자동 설치), 폴더, 리드와 작업자, 모드를 고르고 바뀔 파일 목록을 확인합니다.
 3. T3 Code를 트레이까지 완전히 종료했다가 다시 실행합니다. 원할 때 리드 AI와 새 대화를 열고, 마지막 화면의 **문장 복사** 버튼으로 복사한 문장을 붙여 넣으면 AI가 마무리 설정을 합니다. 붙여 넣기 전까지는 평소 대화를 방해하지 않습니다.
+
+**업데이트**: 새 설치 파일을 받아 실행하면 됩니다. 고른 설정과 데이터는 그대로 유지됩니다. 새 버전 알림을 받으려면 이 페이지 위쪽 **Watch → Custom → Releases**를 누르세요.
 
 **제거**: 설정 → 앱 → T3 Harness → 제거. 추가한 것만 지우고, 하네스 데이터는 지울지 물어봅니다(기본은 보관).
 

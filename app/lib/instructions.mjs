@@ -19,8 +19,8 @@ export function render(name,c) {
     lead:c.lead,
     command:'"'+c.nodePath+'" "'+path.join(c.appDir,'app','bin','harness.mjs')+'"',
     workers:c.workers.length?choose(
-      'Before delegating substantial work via T3 to '+c.workers.join(', ')+', read '+models+' (if missing, choose by task difficulty). Brief with goal, scope, constraints and verification. Always verify worker results.',
-      'T3로 '+c.workers.join(', ')+'에 큰 작업을 위임하기 전에 '+models+' 파일을 읽으세요(없으면 작업 난이도로 판단). 목표, 범위, 제약, 검증 방법을 전달하고 결과를 직접 확인하세요.'):'',
+      'Before delegating substantial work via T3 to '+c.workers.join(', ')+', read '+models+' (if missing, choose by task difficulty). Brief with goal, scope, constraints and verification. Always verify worker results. If a worker errors, hits a limit or stalls, do not keep waiting: retry once with the next route for that task, then do it yourself or tell the user.',
+      'T3로 '+c.workers.join(', ')+'에 큰 작업을 위임하기 전에 '+models+' 파일을 읽으세요(없으면 작업 난이도로 판단). 목표, 범위, 제약, 검증 방법을 전달하고 결과를 직접 확인하세요. 작업자가 오류나 한도에 걸리거나 멈추면 계속 기다리지 말고 그 작업의 다음 경로로 한 번 다시 맡긴 뒤, 그래도 안 되면 직접 하거나 사용자에게 알리세요.'):'',
     usage:c.mode==='full'?(c.lead==='claude'?choose('The [usage] line on each message gives modes; call harness_usage only if it is missing. ',
       '각 메시지의 [usage] 줄에 모드가 나옵니다. 없을 때만 harness_usage를 호출하세요. '):
       choose('Check harness_usage before delegating. ','위임 전에 harness_usage를 확인하세요. '))+choose(

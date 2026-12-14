@@ -57,7 +57,7 @@ export function doctor() {
       fix:c.lang==='ko'?'Windows 절대 경로가 필요해 기본 폴더를 사용합니다.':'Using default.'})
   const {t3,agents}=detect(dir)
   check('T3',()=>t3.found,'Start T3 and sign in.','T3를 실행하고 로그인하세요.')
-  check('T3 '+(t3.version||'?'),()=>verifiedVersions.has(t3.version),'Version unverified. Check provider detection.','검증되지 않은 버전입니다. 제공자 인식을 확인하세요.',true)
+  check('T3 '+(t3.version||'?'),()=>verifiedVersions.has(t3.version),'Not yet tested with this T3 version. If agents or usage look wrong, run setup again with Light mode and report it on GitHub.','아직 테스트하지 않은 T3 버전입니다. 에이전트나 사용량이 이상하면 설치를 다시 실행해 Light 모드를 고르고 GitHub에 알려 주세요.',true)
   check('settings',()=>fs.existsSync(settings) && parseObject(settings),'Repair T3 settings.json.','T3 settings.json을 복구하세요.')
   const entry=mcpEntry(c)
   if (!c.paused) {

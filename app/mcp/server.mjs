@@ -1,4 +1,5 @@
 import {createInterface} from 'node:readline'
+import {readFileSync} from 'node:fs'
 import {usage} from '../lib/usage.mjs'
 import {save,search,handoff,kinds} from '../lib/memory.mjs'
 import {UserError} from '../lib/fsx.mjs'
@@ -36,7 +37,7 @@ function handle({id,method,params}) {
   let result
   switch(method) {
     case 'initialize': result={protocolVersion:params?.protocolVersion??'2025-03-26',capabilities:{tools:{}},
-      serverInfo:{name:'t3-harness',version:'0.1.1'}}; break
+      serverInfo:{name:'t3-harness',version:JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version}}; break
     case 'ping': result={}; break
     case 'tools/list': result={tools}; break
     case 'tools/call': result=call(params); break

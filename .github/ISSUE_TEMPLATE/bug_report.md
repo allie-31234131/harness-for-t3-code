@@ -14,7 +14,7 @@ labels: bug
 
 
 **Versions**
-- Harness: (e.g. 0.1.1)
+- Harness: (e.g. 0.1.2 — the setup file name, or Settings → Apps)
 - T3 Code: (Settings → About)
 - Windows: (e.g. 11 24H2, x64)
 
