@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * 1'   # weekly: catch runner, Node or Inno Setup changes early
 permissions:
   contents: read
 jobs:
