@@ -2,7 +2,7 @@
 
 ## 0.1.3 — 2027-01-02
 - `doctor`: detect the T3 version from backend runtime state, with the desktop last-started version as a fallback.
-- Compatibility notes: document source review and isolated headless checks for T3 0.1.17 and 0.1.18 without marking either version as fully tested.
+- Compatibility notes: T3 0.1.17 (source review only) and 0.1.18 (source review and isolated headless checks). Neither is marked as fully tested.
 
 ## 0.1.2 — 2026-12-15
 - Lead instructions: if a worker errors, hits a limit or stalls, retry once with the next route, then do it yourself or tell the user (no endless waiting on slow models).
