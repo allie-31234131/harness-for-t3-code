@@ -132,6 +132,8 @@ Windows **Settings → Apps → T3 Harness → Uninstall**. It removes exactly t
 | T3 Code version | Status |
 |---|---|
 | 0.1.16 | tested (detection, MCP tools, delegation, finishing) |
+| 0.1.17 | source-reviewed; 19/19 tests passed; not live-tested with the harness |
+| 0.1.18 | source-reviewed and isolated headless checks passed (version/settings detection, MCP registration and tools, T3 settings rewrite); signed-in providers, live quota, delegation, finishing and desktop app not tested |
 - Per machine: install separately on each PC.
 - Not code-signed yet.
 
