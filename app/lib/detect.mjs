@@ -42,13 +42,23 @@ export function providers(strict=false) {
 }
 const date=v=>typeof v==='string' && Number.isFinite(Date.parse(v))?new Date(v).toISOString():null
 
+function lastServerVersion(t3) {
+  const userdata=path.join(t3,'userdata')
+  const valid=s=>typeof s==='string' && /^v?\d+(\.\d+){1,3}(-[\w.-]+)?$/.test(s)
+  try {
+    const state=JSON.parse(fs.readFileSync(path.join(userdata,'server-runtime.json'),'utf8').replace(/^\uFEFF/,''))
+    if (state?.version===1 && valid(state.serverVersion)) return state.serverVersion.replace(/^v/,'')
+  } catch {}
+  try {
+    const s=fs.readFileSync(path.join(userdata,'desktop-last-started-version'),'utf8').trim()
+    if (valid(s)) return s.replace(/^v/,'')
+  } catch {}
+  return ''
+}
+
 export function detect(dir=dataHome()) {
   const {t3,caches}=t3Paths()
-  let version=''
-  try {
-    const s=fs.readFileSync(path.join(t3,'userdata','desktop-last-started-version'),'utf8').trim()
-    if (/^v?\d+(\.\d+){1,3}(-[\w.-]+)?$/.test(s)) version=s
-  } catch {}
+  const version=lastServerVersion(t3)
   const env={nodeVersion:process.version,nodePath:process.execPath,os:process.platform,arch:process.arch,
     nonAscii:/[^\x00-\x7F]/.test(home),space:/\s/.test(home),oneDrive:cloud(dir),
     winget:(process.env.PATH||'').split(path.delimiter).some(p=>fs.existsSync(path.join(p,'winget.exe')))}

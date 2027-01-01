@@ -20,6 +20,24 @@ function fixture(t,...args) {
   return f
 }
 const json=file=>JSON.parse(read(file).replace(/^\uFEFF/,''))
+test('detection prefers the last T3 backend version and falls back to the desktop marker',t=>{
+  const f=fixture(t)
+  const runtime=path.join(f.t3,'userdata','server-runtime.json')
+  const marker=path.join(f.t3,'userdata','desktop-last-started-version')
+  const version=()=>JSON.parse(f.ok('detect')).t3.version
+  assert.equal(version(),'')
+  write(marker,'0.1.16\r\n')
+  assert.equal(version(),'0.1.16')
+  write(runtime,JSON.stringify({version:1,serverVersion:'0.1.18'}))
+  assert.equal(version(),'0.1.18')
+  f.install()
+  assert.ok(JSON.parse(f.ok('doctor','--json')).some(check=>check.name==='T3 0.1.18' && check.status==='warn'))
+  write(runtime,JSON.stringify({version:2,serverVersion:'0.1.18'}))
+  assert.equal(version(),'0.1.16')
+  write(runtime,'{invalid')
+  assert.equal(version(),'0.1.16')
+})
+
 const privateData=/SECRET_|never@|workspaceId|auth\.|https?:|@|label/i
 function snapshot(dir) {
   return fs.readdirSync(dir,{recursive:true}).filter(s=>fs.statSync(path.join(dir,s)).isFile())

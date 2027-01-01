@@ -72,7 +72,7 @@ Source 1: T3 provider caches `~/.t3/caches/<provider>.json` (internal, undocumen
 Per provider file: `installed`, `enabled`, `status` ("ready"|"disabled"|...), `auth.status`, `auth.type`
 (e.g. "Claude Pro", "chatgpt"; API-key accounts -> billing=paid), `models[].slug|id` count, `usageLimits.windows`.
 NEVER read or emit `auth.email`, `auth.workspaceId`, `auth.label`, URLs with org ids, or anything under `~/.t3/userdata/secrets`.
-T3 version: `~/.t3/userdata/desktop-last-started-version`. T3 found = caches dir exists.
+T3 version: the last backend version recorded in `~/.t3/userdata/server-runtime.json` (`serverVersion`, schema version 1), falling back to `desktop-last-started-version`. T3 found = caches dir exists.
 Source 2 (fallback when T3 cache missing): presence of `~/.claude`, `~/.codex`, `~/.config/opencode` -> installed=unknown-auth.
 Also: node version + path, OS, arch, username has non-ASCII/space (for warnings), data dir under OneDrive (`OneDrive` env vars / path contains them), winget present.
 INI output sections: [env], [t3], one [agent.<id>] per provider (installed, enabled, ready, billing=subscription|paid|unknown, models, usage=0|1).
